@@ -1,0 +1,51 @@
+# pipeline/config.py
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW_CSV = os.path.join(ROOT, "data", "jan to may police violation_anonymized791b166.csv")
+ARTIFACTS_DIR = os.path.join(ROOT, "artifacts")
+
+# IST offset applied to the +00 timestamps
+IST_OFFSET_HOURS = 5.5
+
+# --- Severity: how much a violation subtype blocks the carriageway ---
+VIOLATION_SEVERITY = {
+    "PARKING IN A MAIN ROAD": 3.0,
+    "PARKING ON FOOTPATH": 2.0,
+    "WRONG PARKING": 1.5,
+    "NO PARKING": 1.0,
+}
+DEFAULT_VIOLATION_SEVERITY = 1.0  # for unmapped/metadata-only tags
+
+# --- Severity: road footprint by vehicle class ---
+VEHICLE_SEVERITY = {
+    "HGV": 2.5, "BUS (BMTC/KSRTC)": 2.5, "PRIVATE BUS": 2.5,
+    "LGV": 2.0, "LORRY/GOODS VEHICLE": 2.0, "TEMPO": 2.0,
+    "CAR": 1.0, "MAXI-CAB": 1.0, "VAN": 1.0, "JEEP": 1.0,
+    "PASSENGER AUTO": 0.7, "GOODS AUTO": 0.7,
+    "SCOOTER": 0.4, "MOTOR CYCLE": 0.4, "MOPED": 0.4,
+}
+DEFAULT_VEHICLE_SEVERITY = 1.0
+
+# --- Junction proximity ---
+JUNCTION_FACTOR = 1.8          # when junction_name is a real named junction
+NO_JUNCTION_LABEL = "No Junction"
+
+# --- Peak hour multipliers (IST hour-of-day) ---
+PEAK_HOURS = {8, 9, 10, 18, 19, 20, 21}     # provisional; calibrated in run.py
+SHOULDER_HOURS = {7, 11, 17, 22}
+PEAK_FACTOR = {"peak": 1.5, "shoulder": 1.0, "offpeak": 0.6}
+
+# --- Spatial cell (grid binning ~200m) ---
+CELL_PRECISION = 3             # round lat/lng to 3 decimals (~110m)
+
+# --- Repeat offenders ---
+REPEAT_OFFENDER_MIN = 3        # >= this many violations = repeat offender
+REPEAT_OFFENDER_TOP_N = 50
+
+# --- Hotspot criticality ---
+CRITICAL_PERCENTILE = 0.8      # top 20% CIS = critical
+HEAVY_VEHICLE_THRESHOLD = 2.0  # sev_vehicle >= this counts as heavy
+
+# --- Priority weights (must sum to 1.0) ---
+PRIORITY_WEIGHTS = {"cis": 0.4, "repeat": 0.2, "criticality": 0.2, "risk": 0.2}
