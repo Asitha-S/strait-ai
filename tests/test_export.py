@@ -1,0 +1,18 @@
+import json, os
+import pandas as pd
+from pipeline.export import write_artifacts
+
+def test_writes_valid_json(tmp_path):
+    hot = pd.DataFrame({"cell_id": ["a"], "lat": [12.9], "lng": [77.5],
+                        "volume": [3], "cis_raw": [9.0], "cis_100": [100.0],
+                        "is_critical": [True], "peak_share": [0.5], "junction_share": [0.2],
+                        "heavy_share": [0.1], "repeat_share": [0.0], "top_subtypes": [["NO PARKING"]],
+                        "predicted_risk": [0.4], "priority": [0.7]})
+    ts = pd.DataFrame({"cell_id": ["a"], "hour": [9], "day_type": ["weekday"],
+                       "count": [3], "impact": [9.0]})
+    off = pd.DataFrame({"vehicle_number": ["X"], "violations": [4], "n_hotspots": [2],
+                        "vehicle_type": ["CAR"], "lat": [12.9], "lng": [77.5]})
+    paths = write_artifacts(str(tmp_path), hot, ts, {"total_violations": 3}, off, {"generated": "now"})
+    assert os.path.exists(os.path.join(str(tmp_path), "hotspots.json"))
+    data = json.load(open(os.path.join(str(tmp_path), "hotspots.json")))
+    assert data[0]["cell_id"] == "a" and data[0]["priority"] == 0.7
