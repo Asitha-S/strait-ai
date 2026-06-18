@@ -39,6 +39,16 @@ Full design: [docs/superpowers/specs/2026-06-18-parksense-parking-congestion-int
   depends on model quality.
 - Each pipeline module has one job and a clear DataFrame-in / DataFrame-or-JSON-out interface.
 
+## Workflow skills (invoke when building the matching part — not before)
+
+- **General:** follow the **superpowers** workflow for any non-trivial work —
+  brainstorm → spec (`docs/superpowers/specs/`) → plan (`docs/superpowers/plans/`) → TDD → review.
+  Don't jump straight to code for a new feature.
+- **ML / model training** (the hotspot risk forecast) → use the **`ml-model-trainer`** skill:
+  analyze → select → cross-validate → metrics → persist artifact (`models/risk_model.joblib`).
+- **Any UI / frontend work** (the `web/` app) → use the **`impeccable`** and **`design-for-ai`**
+  skills to drive the visual layer. UI polish is a top priority for this project.
+
 ## Commands (once scaffolded)
 
 - Build artifacts: `python -m pipeline.run`
