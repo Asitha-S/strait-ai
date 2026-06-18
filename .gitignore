@@ -1,0 +1,24 @@
+# Raw dataset — 109 MB, provided by organisers, not redistributed via git.
+# Each teammate places the CSV at data/ locally (see README).
+data/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Node / Next.js
+node_modules/
+web/node_modules/
+web/.next/
+web/out/
+web/.vercel/
+
+# OS / editor
+.DS_Store
+.idea/
+*.swp
+.~lock.*#
