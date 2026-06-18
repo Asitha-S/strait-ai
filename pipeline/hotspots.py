@@ -16,10 +16,10 @@ def aggregate_hotspots(df: pd.DataFrame) -> pd.DataFrame:
     peak = df["peak_factor"] >= config.PEAK_FACTOR["peak"]
     vc = df["vehicle_number"].value_counts()
     repeat_vehicle = df["vehicle_number"].map(vc) >= config.REPEAT_OFFENDER_MIN
-    w = df.assign(_heavy=heavy * df["incident_impact"],
-                  _peak=peak * df["incident_impact"],
-                  _junc=df["is_named_junction"] * df["incident_impact"],
-                  _repeat=repeat_vehicle * df["incident_impact"])
+    w = df.assign(_heavy=heavy.astype(float) * df["incident_impact"],
+                  _peak=peak.astype(float) * df["incident_impact"],
+                  _junc=df["is_named_junction"].astype(float) * df["incident_impact"],
+                  _repeat=repeat_vehicle.astype(float) * df["incident_impact"])
     g = w.groupby("cell_id")
     out = g.agg(
         lat=("cell_lat", "first"), lng=("cell_lng", "first"),

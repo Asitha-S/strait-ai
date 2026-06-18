@@ -27,3 +27,15 @@ def test_aggregate_cis_and_shares():
     assert big["cis_100"] == 100.0                 # top cell -> percentile 100
     # peak_share = impact in peak rows / total = 10/15
     assert abs(big["peak_share"] - (10.0/15.0)) < 1e-9
+
+def test_zero_impact_cell_yields_zero_shares_not_nan():
+    df = pd.DataFrame({
+        "latitude": [12.95], "longitude": [77.60],
+        "incident_impact": [0.0], "peak_factor": [1.5],
+        "is_named_junction": [True], "sev_vehicle": [2.5],
+        "vehicle_number": ["KA00"], "subtypes": [["NO PARKING"]],
+    })
+    h = aggregate_hotspots(assign_cells(df)).iloc[0]
+    for col in ["peak_share", "junction_share", "heavy_share", "repeat_share"]:
+        assert h[col] == 0.0      # zero total impact -> zero shares
+        assert pd.notna(h[col])   # not NaN
