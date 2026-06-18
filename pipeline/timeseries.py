@@ -6,6 +6,8 @@ def hotspot_timeseries(df: pd.DataFrame) -> pd.DataFrame:
     out = (d.groupby(["cell_id", "hour", "day_type"])
            .agg(count=("incident_impact", "size"), impact=("incident_impact", "sum"))
            .reset_index())
+    out["count"] = out["count"].astype(int)
+    out["impact"] = out["impact"].astype(float)
     return out
 
 def city_kpis(df: pd.DataFrame, hotspots: pd.DataFrame) -> dict:

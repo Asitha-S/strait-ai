@@ -17,6 +17,8 @@ def test_timeseries_groups():
     assert row["count"] == 2
     assert abs(row["impact"] - 6.0) < 1e-9
     assert row["day_type"] == "weekday"
+    rowb = ts[(ts.cell_id == "b") & (ts.hour == 19)].iloc[0]
+    assert rowb["day_type"] == "weekend"
 
 def test_city_kpis():
     df = _df()
