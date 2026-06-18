@@ -19,12 +19,14 @@ def build_panel(df: pd.DataFrame) -> pd.DataFrame:
     daily["roll3_impact"] = (g["impact"].shift(1).rolling(3, min_periods=1).mean()
                              .reset_index(level=0, drop=True).fillna(0.0))
     daily["next_impact"] = g["impact"].shift(-1)
-    # label: next-day impact in this cell's upper quartile
-    thr = g["impact"].transform(lambda s: s.quantile(0.75))
-    daily["is_critical_next"] = (daily["next_impact"] >= thr).astype(int)
+    # leakage-free label threshold: each cell's upper-quartile of impact using
+    # only past-and-present data (expanding), never future days.
+    daily["thr"] = g["impact"].transform(lambda s: s.expanding(min_periods=5).quantile(0.75))
+    daily["is_critical_next"] = (daily["next_impact"] >= daily["thr"]).astype(int)
     daily["is_weekend"] = daily["is_weekend"].astype(int)
     daily["junction"] = daily["junction"].astype(int)
-    return daily.dropna(subset=["next_impact"]).reset_index(drop=True)
+    daily = daily.dropna(subset=["next_impact", "thr"]).reset_index(drop=True)
+    return daily.drop(columns=["thr"])
 
 def _make_model():
     return HistGradientBoostingClassifier(max_iter=200, learning_rate=0.08, random_state=0)
