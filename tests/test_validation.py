@@ -42,3 +42,16 @@ def test_build_validation_structure():
     assert v["predictive"]["auc"] == 0.7
     assert "fallback" in v["predictive"]
     assert v["temporal"]["peak_hour"] == 9
+
+
+def test_rank_stability_empty_panel():
+    s = rank_stability(pd.DataFrame(columns=["cell_id", "week", "impact"]))
+    assert s["mean_week_over_week_spearman"] is None
+    assert s["n_week_pairs"] == 0
+
+
+def test_temporal_face_validity_empty_df():
+    t = temporal_face_validity(pd.DataFrame(columns=["hour", "incident_impact"]))
+    assert t["hour_curve"] == [0.0] * 24
+    assert t["peak_hour"] == 0
+    assert t["peaks_at_commute"] is False

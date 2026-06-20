@@ -8,6 +8,8 @@ _PREDICTIVE_KEYS = ["auc", "spearman", "precision_at_20", "baseline_auc",
 
 
 def temporal_face_validity(df: pd.DataFrame) -> dict:
+    if df.empty or "hour" not in df.columns:
+        return {"hour_curve": [0.0] * 24, "peak_hour": 0, "peaks_at_commute": False}
     by_hour = df.groupby("hour")["incident_impact"].sum()
     curve = [float(by_hour.get(h, 0.0)) for h in range(24)]
     peak_hour = int(by_hour.idxmax())
