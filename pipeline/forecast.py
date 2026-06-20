@@ -46,3 +46,82 @@ def build_weekly_panel(df: pd.DataFrame) -> pd.DataFrame:
     wk["next_week_impact"] = wk.groupby("cell_id")["impact"].shift(-1)
     wk = wk.dropna(subset=["next_week_impact"]).reset_index(drop=True)
     return wk.drop(columns=["peak_impact"])
+
+def _make_reg():
+    return HistGradientBoostingRegressor(max_iter=300, learning_rate=0.06, random_state=0)
+
+def _precision_at_k(y_true, y_pred, frac=0.2):
+    n = len(y_true)
+    k = max(1, int(round(n * frac)))
+    top = set(np.argsort(-np.asarray(y_pred))[:k].tolist())
+    truth = set(np.argsort(-np.asarray(y_true))[:k].tolist())
+    return len(top & truth) / k
+
+def _topq_auc(y_true, y_pred):
+    yt = np.asarray(y_true, dtype=float)
+    thr = np.quantile(yt, 0.75)
+    label = (yt >= thr).astype(int)
+    if len(set(label.tolist())) < 2:
+        return None
+    return roc_auc_score(label, y_pred)
+
+def _mean(xs):
+    xs = [v for v in xs if v is not None and not np.isnan(v)]
+    return float(np.mean(xs)) if xs else None
+
+def _empty_fields(cells):
+    return pd.DataFrame({"risk_next_week": 0.0, "weekly_forecast": 0.0},
+                        index=pd.Index(cells, name="cell_id"))
+
+def train_predict(panel: pd.DataFrame, model_out: str | None = None):
+    cells = sorted(panel["cell_id"].unique()) if len(panel) else []
+    def fb(reason, extra=None):
+        m = {"auc": None, "spearman": None, "precision_at_20": None,
+             "baseline_auc": None, "baseline_spearman": None, "baseline_precision_at_20": None,
+             "n_train": int(len(panel)), "fallback": True, "fallback_reason": reason}
+        if extra:
+            m.update(extra)
+        return _empty_fields(cells), m
+    n_weeks = panel["week"].nunique() if len(panel) else 0
+    if len(panel) < 30 or n_weeks < config.RISK_MIN_WEEKS:
+        return fb("insufficient_data")
+    p = panel.sort_values("week").reset_index(drop=True)
+    X = p[WEEKLY_FEATURES]
+    y = np.log1p(p["next_week_impact"].clip(lower=0).to_numpy())
+    uw = np.sort(p["week"].unique())
+    spear, prec, aucs, bspear, bprec, baucs = [], [], [], [], [], []
+    for tr_i, te_i in TimeSeriesSplit(n_splits=4).split(uw):
+        train_weeks, test_weeks = set(uw[tr_i]), set(uw[te_i])
+        trm = p["week"].isin(train_weeks).to_numpy()
+        tem = p["week"].isin(test_weeks).to_numpy()
+        if trm.sum() < 10 or tem.sum() < 5:
+            continue
+        m = _make_reg().fit(X[trm], y[trm])
+        pred = m.predict(X[tem])
+        yt = p.loc[tem, "next_week_impact"].to_numpy()
+        base = p.loc[tem, "prev_week"].to_numpy()  # persistence baseline
+        spear.append(spearmanr(yt, pred).correlation); prec.append(_precision_at_k(yt, pred))
+        aucs.append(_topq_auc(yt, pred))
+        bspear.append(spearmanr(yt, base).correlation); bprec.append(_precision_at_k(yt, base))
+        baucs.append(_topq_auc(yt, base))
+    auc, sp, pr = _mean(aucs), _mean(spear), _mean(prec)
+    b_auc, b_sp, b_pr = _mean(baucs), _mean(bspear), _mean(bprec)
+    metrics_core = {"auc": auc, "spearman": sp, "precision_at_20": pr,
+                    "baseline_auc": b_auc, "baseline_spearman": b_sp,
+                    "baseline_precision_at_20": b_pr}
+    beats_baseline = sp is not None and b_sp is not None and sp > b_sp
+    if auc is None or auc < config.RISK_MIN_AUC or not beats_baseline:
+        return fb("low_quality", metrics_core)
+    final = _make_reg().fit(X, y)
+    if model_out:
+        os.makedirs(os.path.dirname(model_out), exist_ok=True)
+        joblib.dump({"model": final, "features": WEEKLY_FEATURES}, model_out)
+    latest = (p.assign(_pred=final.predict(X)).sort_values("week")
+              .groupby("cell_id").tail(1).copy())
+    latest["risk_next_week"] = latest["_pred"].rank(pct=True)
+    latest["weekly_forecast"] = np.expm1(latest["_pred"]).clip(lower=0.0)
+    fields = (latest.set_index("cell_id")[["risk_next_week", "weekly_forecast"]]
+              .reindex(cells).fillna(0.0))
+    metrics = {**metrics_core, "n_train": int(len(p)),
+               "fallback": False, "fallback_reason": None}
+    return fields, metrics

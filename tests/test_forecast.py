@@ -1,7 +1,7 @@
 import os
 import numpy as np
 import pandas as pd
-from pipeline.forecast import build_weekly_panel, WEEKLY_FEATURES
+from pipeline.forecast import build_weekly_panel, WEEKLY_FEATURES, train_predict
 
 def _df(n_weeks=14, seed=0):
     rng = np.random.default_rng(seed)
@@ -46,3 +46,27 @@ def test_features_do_not_read_current_week():
     after_target = (after[after["week"] == target_week]
                     .sort_values("cell_id").set_index("cell_id")[WEEKLY_FEATURES])
     pd.testing.assert_frame_equal(base_target, after_target)
+
+def test_train_predict_returns_fields_and_metrics():
+    fields, metrics = train_predict(build_weekly_panel(_df(seed=1)))
+    assert set(fields.index) == {"a", "b"}
+    assert {"risk_next_week", "weekly_forecast"} <= set(fields.columns)
+    assert ((fields["risk_next_week"] >= 0) & (fields["risk_next_week"] <= 1)).all()
+    for k in ["auc", "spearman", "precision_at_20", "baseline_spearman", "fallback"]:
+        assert k in metrics
+
+def test_fallback_on_tiny_data(tmp_path):
+    tiny = pd.DataFrame({"cell_id": ["a", "a"], "date": [pd.Timestamp("2024-01-01").date(),
+                         pd.Timestamp("2024-01-08").date()], "peak_factor": [1.5, 1.5],
+                         "is_named_junction": [True, True], "incident_impact": [5.0, 6.0]})
+    fields, metrics = train_predict(build_weekly_panel(tiny), model_out=str(tmp_path / "m.joblib"))
+    assert metrics["fallback"] is True
+    assert (fields["risk_next_week"] == 0.0).all()
+
+def test_persists_model_when_not_fallback(tmp_path):
+    out = str(tmp_path / "risk_model.joblib")
+    fields, metrics = train_predict(build_weekly_panel(_df(seed=2)), model_out=out)
+    if not metrics["fallback"]:
+        assert os.path.exists(out)
+        blob = __import__("joblib").load(out)
+        assert blob["features"] == WEEKLY_FEATURES
