@@ -30,3 +30,5 @@ def test_coverage_handles_empty():
     out = coverage_curve(pd.DataFrame({"priority": [], "cis_raw": []}))
     assert out["n_cells"] == 0
     assert out["curve"] == []
+    assert out["headline"]["k"] == 0
+    assert out["headline"]["k_for_target"] == 0
