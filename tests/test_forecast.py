@@ -1,7 +1,7 @@
 import os
 import numpy as np
 import pandas as pd
-from pipeline.forecast import build_weekly_panel, WEEKLY_FEATURES, train_predict
+from pipeline.forecast import build_weekly_panel, WEEKLY_FEATURES, train_predict, dow_profile, forecast_daily
 
 def _df(n_weeks=14, seed=0):
     rng = np.random.default_rng(seed)
@@ -70,3 +70,18 @@ def test_persists_model_when_not_fallback(tmp_path):
         assert os.path.exists(out)
         blob = __import__("joblib").load(out)
         assert blob["features"] == WEEKLY_FEATURES
+
+def test_dow_profile_sums_to_one():
+    prof = dow_profile(_df())
+    for v in prof["dow_profile"]:
+        assert len(v) == 7
+        assert abs(sum(v) - 1.0) < 1e-9
+
+def test_forecast_daily_decomposes_weekly():
+    df = _df()
+    prof = dow_profile(df)
+    wf = pd.Series({"a": 70.0, "b": 7.0})
+    daily = forecast_daily(wf, prof)
+    for cell in ["a", "b"]:
+        assert abs(sum(daily[cell]) - wf[cell]) < 1e-6
+        assert len(daily[cell]) == 7

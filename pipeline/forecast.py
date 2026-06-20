@@ -125,3 +125,23 @@ def train_predict(panel: pd.DataFrame, model_out: str | None = None):
     metrics = {**metrics_core, "n_train": int(len(p)),
                "fallback": False, "fallback_reason": None}
     return fields, metrics
+
+def dow_profile(df: pd.DataFrame) -> pd.DataFrame:
+    d = df.copy()
+    d["_dow"] = pd.to_datetime(d["date"]).dt.dayofweek
+    by = (d.groupby(["cell_id", "_dow"])["incident_impact"].sum()
+          .unstack("_dow").reindex(columns=range(7)).fillna(0.0))
+    totals = by.sum(axis=1)
+    shares = by.div(totals.replace(0, np.nan), axis=0)
+    shares = shares.fillna(1.0 / 7.0)  # uniform when a cell has no impact
+    out = pd.DataFrame(index=shares.index)
+    out["dow_profile"] = [list(map(float, row)) for row in shares.to_numpy()]
+    out.index.name = "cell_id"
+    return out
+
+def forecast_daily(weekly_forecast: pd.Series, profiles: pd.DataFrame) -> pd.Series:
+    res = {}
+    for cell, wf in weekly_forecast.items():
+        prof = profiles["dow_profile"].get(cell, [1.0 / 7.0] * 7)
+        res[cell] = [float(wf) * p for p in prof]
+    return pd.Series(res)
