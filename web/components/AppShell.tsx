@@ -1,6 +1,7 @@
 import type { AppData } from "@/lib/types";
 import KpiStrip from "@/components/panels/KpiStrip";
 import MapView from "@/components/map/MapView";
+import LayerSwitcher from "@/components/map/LayerSwitcher";
 
 export interface AppShellProps {
   data: AppData;
@@ -34,6 +35,7 @@ export default function AppShell({ data }: AppShellProps) {
           className="relative flex-1 overflow-hidden rounded-lg border border-slate-4 bg-slate-1"
         >
           <MapView hotspots={data.hotspots} />
+          <LayerSwitcher />
         </main>
 
         <aside
