@@ -1,4 +1,4 @@
-# ParkSense Pipeline Implementation Plan
+# Strait AI Pipeline Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -65,7 +65,7 @@ requirements.txt
 - [ ] **Step 1: Initialize git and write `.gitignore`**
 
 ```bash
-cd /home/ask/Parksense && git init
+cd /home/ask/strait-ai && git init
 ```
 
 `.gitignore`:
@@ -83,7 +83,7 @@ web/out/
 - [ ] **Step 2: Move the CSV into `data/` so it's gitignored**
 
 ```bash
-mkdir -p /home/ask/Parksense/data && mv "/home/ask/Parksense/jan to may police violation_anonymized791b166.csv" /home/ask/Parksense/data/
+mkdir -p /home/ask/strait-ai/data && mv "/home/ask/strait-ai/jan to may police violation_anonymized791b166.csv" /home/ask/strait-ai/data/
 ```
 
 - [ ] **Step 3: Write `requirements.txt`**
@@ -116,7 +116,7 @@ def test_paths_and_constants():
 
 - [ ] **Step 5: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_config.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_config.py -v`
 Expected: FAIL (ModuleNotFoundError: pipeline.config)
 
 - [ ] **Step 6: Write `pipeline/__init__.py` (empty) and `pipeline/config.py`**
@@ -177,13 +177,13 @@ PRIORITY_WEIGHTS = {"cis": 0.4, "repeat": 0.2, "criticality": 0.2, "risk": 0.2}
 
 - [ ] **Step 7: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_config.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_config.py -v`
 Expected: PASS (3 passed)
 
 - [ ] **Step 8: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add .gitignore requirements.txt pipeline/ tests/ CLAUDE.md docs/ overview.MD && git commit -m "feat: scaffold pipeline config and project skeleton"
+cd /home/ask/strait-ai && git add .gitignore requirements.txt pipeline/ tests/ CLAUDE.md docs/ overview.MD && git commit -m "feat: scaffold pipeline config and project skeleton"
 ```
 
 ---
@@ -251,7 +251,7 @@ def test_ist_conversion(raw_csv):
 
 - [ ] **Step 3: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_load.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_load.py -v`
 Expected: FAIL (ModuleNotFoundError: pipeline.load)
 
 - [ ] **Step 4: Write `pipeline/load.py`**
@@ -282,13 +282,13 @@ def load_violations(path: str) -> pd.DataFrame:
 
 - [ ] **Step 5: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_load.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_load.py -v`
 Expected: PASS (2 passed)
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/load.py tests/ && git commit -m "feat: load + clean + IST conversion"
+cd /home/ask/strait-ai && git add pipeline/load.py tests/ && git commit -m "feat: load + clean + IST conversion"
 ```
 
 ---
@@ -347,7 +347,7 @@ def test_unknown_vehicle_defaults():
 
 - [ ] **Step 2: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_enrich.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_enrich.py -v`
 Expected: FAIL (ModuleNotFoundError: pipeline.enrich)
 
 - [ ] **Step 3: Write `pipeline/enrich.py`**
@@ -394,13 +394,13 @@ def enrich(df: pd.DataFrame) -> pd.DataFrame:
 
 - [ ] **Step 4: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_enrich.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_enrich.py -v`
 Expected: PASS (4 passed)
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/enrich.py tests/test_enrich.py && git commit -m "feat: enrich with severity, factors, incident impact"
+cd /home/ask/strait-ai && git add pipeline/enrich.py tests/test_enrich.py && git commit -m "feat: enrich with severity, factors, incident impact"
 ```
 
 ---
@@ -453,7 +453,7 @@ def test_aggregate_cis_and_shares():
 
 - [ ] **Step 2: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_hotspots.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_hotspots.py -v`
 Expected: FAIL (ModuleNotFoundError: pipeline.hotspots)
 
 - [ ] **Step 3: Write `pipeline/hotspots.py`**
@@ -505,13 +505,13 @@ def aggregate_hotspots(df: pd.DataFrame) -> pd.DataFrame:
 
 - [ ] **Step 4: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_hotspots.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_hotspots.py -v`
 Expected: PASS (2 passed)
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/hotspots.py tests/test_hotspots.py && git commit -m "feat: hotspot cells, CIS and explainability shares"
+cd /home/ask/strait-ai && git add pipeline/hotspots.py tests/test_hotspots.py && git commit -m "feat: hotspot cells, CIS and explainability shares"
 ```
 
 ---
@@ -563,7 +563,7 @@ def test_city_kpis():
 
 - [ ] **Step 2: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_timeseries.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_timeseries.py -v`
 Expected: FAIL (ModuleNotFoundError)
 
 - [ ] **Step 3: Write `pipeline/timeseries.py`**
@@ -595,13 +595,13 @@ def city_kpis(df: pd.DataFrame, hotspots: pd.DataFrame) -> dict:
 
 - [ ] **Step 4: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_timeseries.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_timeseries.py -v`
 Expected: PASS (2 passed)
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/timeseries.py tests/test_timeseries.py && git commit -m "feat: hotspot timeseries and city KPIs"
+cd /home/ask/strait-ai && git add pipeline/timeseries.py tests/test_timeseries.py && git commit -m "feat: hotspot timeseries and city KPIs"
 ```
 
 ---
@@ -638,7 +638,7 @@ def test_repeat_offenders_filtered_and_counted():
 
 - [ ] **Step 2: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_offenders.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_offenders.py -v`
 Expected: FAIL (ModuleNotFoundError)
 
 - [ ] **Step 3: Write `pipeline/offenders.py`**
@@ -662,13 +662,13 @@ def repeat_offenders(df: pd.DataFrame) -> pd.DataFrame:
 
 - [ ] **Step 4: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_offenders.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_offenders.py -v`
 Expected: PASS (1 passed)
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/offenders.py tests/test_offenders.py && git commit -m "feat: repeat-offender intelligence"
+cd /home/ask/strait-ai && git add pipeline/offenders.py tests/test_offenders.py && git commit -m "feat: repeat-offender intelligence"
 ```
 
 ---
@@ -738,7 +738,7 @@ def test_fallback_on_tiny_data(tmp_path):
 
 - [ ] **Step 2: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_forecast.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_forecast.py -v`
 Expected: FAIL (ModuleNotFoundError)
 
 - [ ] **Step 3: Write `pipeline/forecast.py`**
@@ -810,13 +810,13 @@ def train_predict(panel: pd.DataFrame, model_out: str | None = None):
 
 - [ ] **Step 4: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_forecast.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_forecast.py -v`
 Expected: PASS (4 passed)
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/forecast.py tests/test_forecast.py && git commit -m "feat: hotspot risk forecast with formula-only fallback"
+cd /home/ask/strait-ai && git add pipeline/forecast.py tests/test_forecast.py && git commit -m "feat: hotspot risk forecast with formula-only fallback"
 ```
 
 ---
@@ -859,7 +859,7 @@ def test_missing_risk_defaults_zero():
 
 - [ ] **Step 2: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_priority.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_priority.py -v`
 Expected: FAIL (ModuleNotFoundError)
 
 - [ ] **Step 3: Write `pipeline/priority.py`**
@@ -883,13 +883,13 @@ def priority_score(hotspots: pd.DataFrame, risk_by_cell: dict) -> pd.DataFrame:
 
 - [ ] **Step 4: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_priority.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_priority.py -v`
 Expected: PASS (2 passed)
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/priority.py tests/test_priority.py && git commit -m "feat: enforcement priority scoring"
+cd /home/ask/strait-ai && git add pipeline/priority.py tests/test_priority.py && git commit -m "feat: enforcement priority scoring"
 ```
 
 ---
@@ -929,7 +929,7 @@ def test_writes_valid_json(tmp_path):
 
 - [ ] **Step 2: Run test, verify it fails**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_export.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_export.py -v`
 Expected: FAIL (ModuleNotFoundError)
 
 - [ ] **Step 3: Write `pipeline/export.py`**
@@ -962,13 +962,13 @@ def write_artifacts(out_dir, hotspots, timeseries, kpis, offenders, meta) -> lis
 
 - [ ] **Step 4: Run test, verify it passes**
 
-Run: `cd /home/ask/Parksense && python -m pytest tests/test_export.py -v`
+Run: `cd /home/ask/strait-ai && python -m pytest tests/test_export.py -v`
 Expected: PASS (1 passed)
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/export.py tests/test_export.py && git commit -m "feat: artifact JSON export"
+cd /home/ask/strait-ai && git add pipeline/export.py tests/test_export.py && git commit -m "feat: artifact JSON export"
 ```
 
 ---
@@ -1016,26 +1016,26 @@ if __name__ == "__main__":
 
 - [ ] **Step 2: Run the full pipeline on the real CSV**
 
-Run: `cd /home/ask/Parksense && python -m pipeline.run`
+Run: `cd /home/ask/strait-ai && python -m pipeline.run`
 Expected: prints `rows=~298000 hotspots=<a few thousand> critical=... peak_hour=... cv_auc=... fallback=...` and `wrote: hotspots.json ...`; also creates `models/risk_model.joblib`.
 
 - [ ] **Step 3: Sanity-check the artifacts (sizes + a known hotspot)**
 
 Run:
 ```bash
-cd /home/ask/Parksense && du -sh artifacts/* && python -c "import json;d=json.load(open('artifacts/hotspots.json'));print('hotspots:',len(d));print('top priority cell:',sorted(d,key=lambda x:-x['priority'])[0]['cell_id'],'cis_100=',round(sorted(d,key=lambda x:-x['priority'])[0]['cis_100'],1))"
+cd /home/ask/strait-ai && du -sh artifacts/* && python -c "import json;d=json.load(open('artifacts/hotspots.json'));print('hotspots:',len(d));print('top priority cell:',sorted(d,key=lambda x:-x['priority'])[0]['cell_id'],'cis_100=',round(sorted(d,key=lambda x:-x['priority'])[0]['cis_100'],1))"
 ```
 Expected: each artifact a few MB or less; top-priority cell near a known congested corridor (e.g. KR Market / Safina Plaza area). If `artifacts/hotspots.json` is very large (>10MB), filter to cells with `volume >= 2` in `aggregate_hotspots` and re-run.
 
 - [ ] **Step 4: Run the full test suite**
 
-Run: `cd /home/ask/Parksense && python -m pytest -q`
+Run: `cd /home/ask/strait-ai && python -m pytest -q`
 Expected: all tests pass.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /home/ask/Parksense && git add pipeline/run.py && git commit -m "feat: end-to-end pipeline orchestration"
+cd /home/ask/strait-ai && git add pipeline/run.py && git commit -m "feat: end-to-end pipeline orchestration"
 ```
 
 ---

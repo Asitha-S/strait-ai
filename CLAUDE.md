@@ -1,11 +1,11 @@
-# ParkSense AI
+# Strait AI
 
 AI-driven **parking-induced congestion intelligence** for the Flipkart Gridlock hackathon
 (theme: "Poor Visibility on Parking-Induced Congestion"). Bengaluru parking-violation data →
 hotspot **Congestion Impact Score**, **explainable scorecard**, and a **prescriptive patrol plan**.
 
 Goal: a winning, **demoable** prototype with an exceptional UI. Solo build, ~2 days.
-Full design: [docs/superpowers/specs/2026-06-18-parksense-parking-congestion-intelligence-design.md](docs/superpowers/specs/2026-06-18-parksense-parking-congestion-intelligence-design.md)
+Full design: [docs/superpowers/specs/2026-06-18-strait-parking-congestion-intelligence-design.md](docs/superpowers/specs/2026-06-18-strait-parking-congestion-intelligence-design.md)
 
 ## Critical dataset facts (verified — don't re-derive)
 

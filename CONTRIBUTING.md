@@ -1,4 +1,4 @@
-# Contributing to ParkSense AI
+# Contributing to Strait AI
 
 - Read [CLAUDE.md](CLAUDE.md) first — it lists the dataset gotchas (no clearance-duration column, IST timezone, real date range is Nov 2023–Apr 2024) and locked decisions (static, no backend).
 - All scoring weights/thresholds live in `pipeline/config.py` — change them there, not inline.

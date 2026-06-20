@@ -1,4 +1,4 @@
-# ParkSense AI — Parking-Induced Congestion Intelligence (Design Spec)
+# Strait AI — Parking-Induced Congestion Intelligence (Design Spec)
 
 **Date:** 2026-06-18
 **Context:** Flipkart Gridlock hackathon, theme "Poor Visibility on Parking-Induced Congestion." Solo build, ~2 days. Goal: a **winning, demoable prototype** with an exceptional UI.
@@ -8,7 +8,7 @@
 
 ## 1. Problem & framing
 
-On-street illegal parking near commercial areas, metro stations, and junctions chokes carriageways. Enforcement today is patrol-based, reactive, and blind to *which* violations actually matter for congestion. ParkSense turns a raw violation log into:
+On-street illegal parking near commercial areas, metro stations, and junctions chokes carriageways. Enforcement today is patrol-based, reactive, and blind to *which* violations actually matter for congestion. Strait AI turns a raw violation log into:
 
 - A **Congestion Impact Score (CIS)** per hotspot — quantifies traffic damage, not just violation count.
 - An **explainable scorecard** — *why* a hotspot is critical.
@@ -45,7 +45,7 @@ The differentiator vs. a generic dashboard: we move from "where violations happe
 3. Enforcement priority scoring + greedy patrol plan.
 4. One real ML model: **hotspot risk forecast** (gradient boosting) feeding priority — with a formula-only fallback so the demo never depends on model quality.
 
-**Stretch (only if Day 2 has slack):** what-if simulation (teams/towing → projected impact reduction); behavioral clustering (archetypes).
+**Stretch (only if Day 2 has slack):** what-if simulation (teams/towing → projected impact reduction); behavioral clustering (archetypes); **density-based hotspot detection (DBSCAN) with spatial-autocorrelation significance (Local Moran's I / Getis-Ord Gi\*)** — a statistically-validated *alternative* to grid+percentile that confirms hotspots are real clusters, not noise. Grid+percentile remains the primary, demo-critical path; this is additive rigor for the pitch's methodology Q&A, never a dependency.
 
 **Out of scope:** Postgres/PostGIS, live backend/API, auth, real-time/streaming, file upload, OR-Tools VRP (greedy heuristic instead).
 
@@ -137,7 +137,8 @@ Defaults `w1=0.4, w2=0.2, w3=0.2, w4=0.2` (tunable in config). `Criticality` wei
 **Patrol plan (greedy, in-browser TypeScript, `web/lib/patrol.ts`):**
 - Inputs: `M` teams, `K` hotspots/team capacity, selected time window.
 - Take the top `M×K` hotspots by Priority → cluster into `M` geographic groups (k-means on lat/long) → order each group by nearest-neighbor route.
-- Output per team: ordered hotspot list + route polyline (deck.gl arcs) + projected impact covered (Σ CIS) and % of citywide impact addressed.
+- **Per-zone timing (first-class output):** each assigned hotspot carries its *own* recommended patrol window — the hour-band where that cell's impact peaks — derived from `hotspot_timeseries` (cell × hour × day-type), **not** a single global filter. The plan reads *"Team 2 → these 4 zones, evening peak (17–20h),"* making the recommendation prescriptive in *when* as well as *where*. The descriptive timeseries supplies the "when"; the daily ML model is not re-architected to hourly for this.
+- Output per team: ordered hotspot list (each tagged with its peak window) + route polyline (deck.gl arcs) + projected impact covered (Σ CIS) and % of citywide impact addressed.
 - Compared against a naive "visit by raw count" baseline to show the AI plan's advantage.
 
 ---
@@ -168,7 +169,7 @@ No raw 298k-point file shipped: deck.gl renders from precomputed cells (a few th
 ## 10. Repo structure (isolated, single-purpose units)
 
 ```
-parksense/
+strait-ai/
   data/                      # raw CSV (gitignored)
   pipeline/
     config.py                # weights, thresholds, constants

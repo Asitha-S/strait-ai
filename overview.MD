@@ -9,7 +9,7 @@ Urban arterials, especially near metro stations, commercial hubs, and event venu
 - Unable to quantify the *traffic damage* caused by parking violations
 
 ### 1.2 Product Vision
-Build **ParkSense AI** (rename as you like): an AI-driven **carriageway integrity and parking intelligence platform** that transforms violation logs into:
+Build **Strait AI**: an AI-driven **carriageway integrity and parking intelligence platform** that transforms violation logs into:
 - A **congestion impact score** per hotspot
 - **Spillover risk projections** toward nearby junctions
 - **Enforcement optimization** under finite patrol resources

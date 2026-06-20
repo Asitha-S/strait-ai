@@ -1,4 +1,4 @@
-# ParkSense AI
+# Strait AI
 
 AI-driven **parking-induced congestion intelligence** (Flipkart Gridlock hackathon).
 Turns Bengaluru parking-violation data into a hotspot **Congestion Impact Score**, an
