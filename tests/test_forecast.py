@@ -91,6 +91,38 @@ def test_persists_model_when_not_fallback(tmp_path):
         blob = __import__("joblib").load(out)
         assert blob["features"] == WEEKLY_FEATURES
 
+def _learnable_df(n_weeks=30, sigma=2.0, seed=7):
+    # 4 cells at distinct, stable levels with per-day noise. base_rate (a denoised
+    # mean of past weeks) ranks cells better than the single-week persistence
+    # baseline, so the model clears the quality gate (NO fallback) — this is the
+    # only fixture that exercises CV / final-fit / rank-norm / expm1 / persistence.
+    rng = np.random.default_rng(seed)
+    days = pd.date_range("2024-01-01", periods=n_weeks * 7, freq="D")
+    rows = []
+    for d in days:
+        for cell, lvl in {"a": 10.0, "b": 8.0, "c": 6.0, "d": 4.0}.items():
+            rows.append({"cell_id": cell, "date": d.date(),
+                         "peak_factor": 1.5 if d.dayofweek < 5 else 0.6,
+                         "is_named_junction": cell in ("a", "b"),
+                         "incident_impact": max(0.0, lvl + rng.normal(0, sigma))})
+    return pd.DataFrame(rows)
+
+def test_non_fallback_exercises_full_training_path(tmp_path):
+    import warnings, joblib
+    out = str(tmp_path / "risk_model.joblib")
+    with warnings.catch_warnings():
+        # benign scipy warning on folds whose predictions happen to be constant
+        warnings.filterwarnings("ignore", message=".*input array is constant.*")
+        fields, metrics = train_predict(build_weekly_panel(_learnable_df()), model_out=out)
+    assert metrics["fallback"] is False, f"expected a trained model, got: {metrics['fallback_reason']}"
+    assert metrics["auc"] >= _cfg.RISK_MIN_AUC                       # cleared the AUC floor
+    assert metrics["spearman"] > metrics["baseline_spearman"]        # beat persistence
+    assert ((fields["risk_next_week"] >= 0) & (fields["risk_next_week"] <= 1)).all()
+    assert abs(float(fields["risk_next_week"].max()) - 1.0) < 1e-9   # rank-normalised to [0,1]
+    assert float(fields["weekly_forecast"].max()) > 0.0              # expm1 produced real forecasts
+    assert os.path.exists(out)                                       # final model persisted
+    assert joblib.load(out)["features"] == WEEKLY_FEATURES
+
 def test_dow_profile_sums_to_one():
     prof = dow_profile(_df())
     for v in prof["dow_profile"]:
