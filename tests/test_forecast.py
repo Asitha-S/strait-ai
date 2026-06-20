@@ -85,3 +85,24 @@ def test_forecast_daily_decomposes_weekly():
     for cell in ["a", "b"]:
         assert abs(sum(daily[cell]) - wf[cell]) < 1e-6
         assert len(daily[cell]) == 7
+
+from pipeline.forecast import anomaly
+
+def _spiking_df():
+    days = pd.date_range("2024-01-01", periods=13 * 7, freq="D")
+    rows = []
+    for i, d in enumerate(days):
+        wk = i // 7
+        # flat cell "flat"; cell "spike" jumps hard in the final two weeks
+        rows.append({"cell_id": "flat", "date": d.date(), "peak_factor": 0.6,
+                     "is_named_junction": False, "incident_impact": 2.0})
+        spike = 2.0 if wk < 10 else 40.0
+        rows.append({"cell_id": "spike", "date": d.date(), "peak_factor": 1.5,
+                     "is_named_junction": True, "incident_impact": spike})
+    return pd.DataFrame(rows)
+
+def test_anomaly_fires_on_spike_not_flat():
+    panel = build_weekly_panel(_spiking_df())
+    a = anomaly(panel)
+    assert bool(a.loc["spike", "anomaly_flag"]) is True
+    assert bool(a.loc["flat", "anomaly_flag"]) is False

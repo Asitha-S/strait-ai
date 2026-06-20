@@ -145,3 +145,18 @@ def forecast_daily(weekly_forecast: pd.Series, profiles: pd.DataFrame) -> pd.Ser
         prof = profiles["dow_profile"].get(cell, [1.0 / 7.0] * 7)
         res[cell] = [float(wf) * p for p in prof]
     return pd.Series(res)
+
+def anomaly(panel: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for cell, g in panel.sort_values("week").groupby("cell_id"):
+        impact = g["impact"].to_numpy(dtype=float)
+        score, flag = 0.0, False
+        if len(impact) >= config.ANOMALY_MIN_WEEKS:
+            prior = impact[:-1]
+            mu, sd = float(prior.mean()), float(prior.std())
+            if sd > 1e-9:
+                score = (impact[-1] - mu) / sd
+            trending = bool(g["prev_week"].iloc[-1] > g["roll3_week"].iloc[-1])
+            flag = bool(score >= config.ANOMALY_Z and trending)
+        rows.append({"cell_id": cell, "anomaly_score": float(score), "anomaly_flag": flag})
+    return pd.DataFrame(rows).set_index("cell_id")
