@@ -28,3 +28,13 @@ def test_city_kpis():
     assert k["n_critical_hotspots"] == 1
     assert k["peak_hour"] == 9          # hour with most impact
     assert k["vehicle_mix"]["CAR"] == 2
+
+def test_city_kpis_empty_df_does_not_crash():
+    # An empty input must not raise (idxmax on empty / NaT.date()); return sentinels.
+    empty = _df().iloc[0:0]
+    k = city_kpis(empty, pd.DataFrame(columns=["cell_id", "is_critical"]))
+    assert k["total_violations"] == 0
+    assert k["n_critical_hotspots"] == 0
+    assert k["peak_hour"] is None
+    assert k["date_start"] is None and k["date_end"] is None
+    assert k["vehicle_mix"] == {}
