@@ -1,4 +1,9 @@
+import os
+
 import pandas as pd
+import pytest
+
+from pipeline import config as _cfg
 from pipeline.gap import enforcement_gap, rank_divergence
 
 
@@ -41,11 +46,6 @@ def test_rank_divergence_degenerate_single_row_returns_none():
     d = rank_divergence(single)
     assert d["gap_rank_correlation"] is None
     assert d["gap_divergence_ok"] is False
-
-
-import os
-import pytest
-from pipeline import config as _cfg
 
 
 @pytest.mark.skipif(not os.path.exists(_cfg.RAW_CSV), reason="raw CSV not present")
