@@ -1,40 +1,39 @@
 import os
+import numpy as np
 import pandas as pd
-from pipeline.forecast import build_panel, train_predict
+from pipeline.forecast import build_weekly_panel, WEEKLY_FEATURES
 
-def _df():
-    rng = pd.date_range("2024-01-01", periods=40, freq="D")
+def _df(n_weeks=14, seed=0):
+    rng = np.random.default_rng(seed)
+    days = pd.date_range("2024-01-01", periods=n_weeks * 7, freq="D")
     rows = []
-    for i, d in enumerate(rng):
-        rows.append({"cell_id": "a", "date": d.date(), "hour": 9, "dow": d.dayofweek,
-                     "is_weekend": d.dayofweek >= 5, "is_named_junction": True,
-                     "incident_impact": 10.0 + (i % 5)})
-        rows.append({"cell_id": "b", "date": d.date(), "hour": 19, "dow": d.dayofweek,
-                     "is_weekend": d.dayofweek >= 5, "is_named_junction": False,
-                     "incident_impact": 1.0})
+    for d in days:
+        peak_factor = 1.5 if d.dayofweek < 5 else 0.6
+        # cell "a": busy named junction; cell "b": quiet side street
+        rows.append({"cell_id": "a", "date": d.date(), "peak_factor": peak_factor,
+                     "is_named_junction": True, "incident_impact": 8.0 + rng.normal(0, 1)})
+        rows.append({"cell_id": "b", "date": d.date(), "peak_factor": 0.6,
+                     "is_named_junction": False, "incident_impact": 1.0 + rng.normal(0, 0.2)})
     return pd.DataFrame(rows)
 
-def test_panel_has_label():
-    panel = build_panel(_df())
-    assert "is_critical_next" in panel.columns
-    assert panel["is_critical_next"].isin([0, 1]).all()
+def test_panel_columns_and_label():
+    panel = build_weekly_panel(_df())
+    for col in WEEKLY_FEATURES + ["cell_id", "week", "impact", "next_week_impact"]:
+        assert col in panel.columns, col
+    assert panel["next_week_impact"].notna().all()
 
-def test_train_predict_returns_risk_and_cv_metrics():
-    risk, metrics = train_predict(build_panel(_df()))
-    assert set(risk.keys()) == {"a", "b"}
-    assert all(0.0 <= v <= 1.0 for v in risk.values())
-    assert "cv_auc_mean" in metrics and "fallback" in metrics
-
-def test_persists_model_artifact(tmp_path):
-    out = str(tmp_path / "risk_model.joblib")
-    risk, metrics = train_predict(build_panel(_df()), model_out=out)
-    if not metrics["fallback"]:
-        assert os.path.exists(out)
-
-def test_fallback_on_tiny_data(tmp_path):
-    tiny = pd.DataFrame({"cell_id": ["a"], "date": [pd.Timestamp('2024-01-01').date()],
-                         "hour": [9], "dow": [0], "is_weekend": [False],
-                         "is_named_junction": [True], "incident_impact": [5.0]})
-    risk, metrics = train_predict(build_panel(tiny), model_out=str(tmp_path / "m.joblib"))
-    assert metrics["fallback"] is True
-    assert all(v == 0.0 for v in risk.values())
+def test_features_are_leakage_free():
+    # Mutating the FINAL week's impact must not change any feature on earlier rows;
+    # it may only change the label of the second-to-last week.
+    df = _df()
+    base = build_weekly_panel(df).sort_values(["cell_id", "week"]).reset_index(drop=True)
+    bumped = df.copy()
+    last_week_mask = pd.to_datetime(bumped["date"]) >= pd.Timestamp("2024-01-01") + pd.Timedelta(weeks=13)
+    bumped.loc[last_week_mask, "incident_impact"] += 1000.0
+    after = build_weekly_panel(bumped).sort_values(["cell_id", "week"]).reset_index(drop=True)
+    # align on all rows except the very last week per cell
+    early = base["week"] < base["week"].max()
+    pd.testing.assert_frame_equal(
+        base.loc[early, WEEKLY_FEATURES].reset_index(drop=True),
+        after.loc[early.values, WEEKLY_FEATURES].reset_index(drop=True),
+    )

@@ -2,63 +2,47 @@ import os
 import numpy as np
 import pandas as pd
 import joblib
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.model_selection import TimeSeriesSplit
 from sklearn.metrics import roc_auc_score
+from scipy.stats import spearmanr
+from pipeline import config
 
-FEATURES = ["prev_impact", "roll3_impact", "dow", "is_weekend", "junction"]
+WEEKLY_FEATURES = ["base_rate", "prev_week", "roll3_week", "trend",
+                   "volatility", "is_named_junction", "peak_share", "week_of_year"]
 
-def build_panel(df: pd.DataFrame) -> pd.DataFrame:
-    daily = (df.groupby(["cell_id", "date"])
-             .agg(impact=("incident_impact", "sum"),
-                  dow=("dow", "first"), is_weekend=("is_weekend", "first"),
-                  junction=("is_named_junction", "first")).reset_index())
-    daily = daily.sort_values(["cell_id", "date"])
-    g = daily.groupby("cell_id")
-    daily["prev_impact"] = g["impact"].shift(1).fillna(0.0)
-    daily["roll3_impact"] = (g["impact"].shift(1).rolling(3, min_periods=1).mean()
-                             .reset_index(level=0, drop=True).fillna(0.0))
-    daily["next_impact"] = g["impact"].shift(-1)
-    # leakage-free label threshold: each cell's upper-quartile of impact using
-    # only past-and-present data (expanding), never future days.
-    daily["thr"] = g["impact"].transform(lambda s: s.expanding(min_periods=5).quantile(0.75))
-    daily["is_critical_next"] = (daily["next_impact"] >= daily["thr"]).astype(int)
-    daily["is_weekend"] = daily["is_weekend"].astype(int)
-    daily["junction"] = daily["junction"].astype(int)
-    daily = daily.dropna(subset=["next_impact", "thr"]).reset_index(drop=True)
-    return daily.drop(columns=["thr"])
+def _week_key(dates: pd.Series) -> pd.Series:
+    d = pd.to_datetime(dates)
+    return (d - pd.to_timedelta(d.dt.dayofweek, unit="D")).dt.normalize()
 
-def _make_model():
-    return HistGradientBoostingClassifier(max_iter=200, learning_rate=0.08, random_state=0)
-
-def train_predict(panel: pd.DataFrame, model_out: str | None = None):
-    cells = sorted(panel["cell_id"].unique()) if len(panel) else []
-    fallback = ({c: 0.0 for c in cells},
-                {"cv_auc_mean": None, "cv_auc_std": None,
-                 "n_train": int(len(panel)), "fallback": True})
-    if len(panel) < 30 or panel["is_critical_next"].nunique() < 2:
-        return fallback
-    try:
-        p = panel.sort_values("date").reset_index(drop=True)
-        X, y = p[FEATURES], p["is_critical_next"]
-        # forward-chaining cross-validation (temporally correct, no leakage)
-        aucs = []
-        for tr, te in TimeSeriesSplit(n_splits=4).split(X):
-            if y.iloc[tr].nunique() < 2 or y.iloc[te].nunique() < 2:
-                continue
-            m = _make_model().fit(X.iloc[tr], y.iloc[tr])
-            aucs.append(roc_auc_score(y.iloc[te], m.predict_proba(X.iloc[te])[:, 1]))
-        cv_mean = float(np.mean(aucs)) if aucs else None
-        cv_std = float(np.std(aucs)) if aucs else None
-        # fit final model on all data and persist the artifact
-        final = _make_model().fit(X, y)
-        if model_out:
-            os.makedirs(os.path.dirname(model_out), exist_ok=True)
-            joblib.dump({"model": final, "features": FEATURES}, model_out)
-        p = p.assign(_pr=final.predict_proba(X)[:, 1])
-        risk = p.groupby("cell_id")["_pr"].mean().to_dict()
-        return ({c: float(risk.get(c, 0.0)) for c in cells},
-                {"cv_auc_mean": cv_mean, "cv_auc_std": cv_std,
-                 "n_train": int(len(p)), "fallback": False})
-    except Exception:
-        return fallback
+def build_weekly_panel(df: pd.DataFrame) -> pd.DataFrame:
+    d = df.copy()
+    d["week"] = _week_key(d["date"])
+    peak = (d["peak_factor"] >= config.PEAK_FACTOR["peak"]).astype(float)
+    d["_peak_impact"] = peak * d["incident_impact"]
+    wk = (d.groupby(["cell_id", "week"])
+          .agg(impact=("incident_impact", "sum"),
+               peak_impact=("_peak_impact", "sum"),
+               is_named_junction=("is_named_junction", "first"))
+          .reset_index()
+          .sort_values(["cell_id", "week"]).reset_index(drop=True))
+    g = wk.groupby("cell_id")["impact"]
+    wk["prev_week"] = g.shift(1).fillna(0.0)
+    wk["roll3_week"] = (g.shift(1).rolling(3, min_periods=1).mean()
+                        .reset_index(level=0, drop=True).fillna(0.0))
+    wk["base_rate"] = (g.apply(lambda s: s.shift(1).expanding().mean())
+                       .reset_index(level=0, drop=True).fillna(0.0))
+    wk["volatility"] = (g.apply(lambda s: s.shift(1).expanding(min_periods=2).std())
+                        .reset_index(level=0, drop=True).fillna(0.0))
+    wk["trend"] = (wk["prev_week"] - wk["roll3_week"]).fillna(0.0)
+    gp = wk.groupby("cell_id")
+    cum_peak = (gp["peak_impact"].apply(lambda s: s.shift(1).expanding().sum())
+                .reset_index(level=0, drop=True))
+    cum_tot = (gp["impact"].apply(lambda s: s.shift(1).expanding().sum())
+               .reset_index(level=0, drop=True))
+    wk["peak_share"] = (cum_peak / cum_tot.replace(0, np.nan)).fillna(0.0)
+    wk["is_named_junction"] = wk["is_named_junction"].astype(int)
+    wk["week_of_year"] = wk["week"].dt.isocalendar().week.astype(int)
+    wk["next_week_impact"] = wk.groupby("cell_id")["impact"].shift(-1)
+    wk = wk.dropna(subset=["next_week_impact"]).reset_index(drop=True)
+    return wk.drop(columns=["peak_impact"])
