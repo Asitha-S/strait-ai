@@ -16,3 +16,17 @@ def test_writes_valid_json(tmp_path):
     assert os.path.exists(os.path.join(str(tmp_path), "hotspots.json"))
     data = json.load(open(os.path.join(str(tmp_path), "hotspots.json")))
     assert data[0]["cell_id"] == "a" and data[0]["priority"] == 0.7
+
+def test_writes_validation_and_coverage(tmp_path):
+    from pipeline.export import write_artifacts
+    hot = pd.DataFrame({"cell_id": ["a"], "priority": [0.5], "cis_raw": [1.0]})
+    ts = pd.DataFrame({"cell_id": ["a"], "hour": [9]})
+    off = pd.DataFrame({"vehicle_number": ["X"], "violations": [3]})
+    val = {"predictive": {"auc": 0.7}, "temporal": {"peak_hour": 9}}
+    cov = {"headline": {"k": 20, "coverage": 0.6}, "n_cells": 1}
+    paths = write_artifacts(str(tmp_path), hot, ts, {"x": 1}, off, {"y": 2},
+                            validation=val, coverage=cov)
+    assert os.path.exists(os.path.join(str(tmp_path), "validation.json"))
+    assert os.path.exists(os.path.join(str(tmp_path), "coverage.json"))
+    loaded = json.load(open(os.path.join(str(tmp_path), "validation.json")))
+    assert loaded["predictive"]["auc"] == 0.7
