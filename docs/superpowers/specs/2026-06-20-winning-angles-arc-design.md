@@ -20,11 +20,15 @@ Nothing here adds a backend — it all stays precompute → static JSON → Next
 
 ## Hard constraints (carried from CLAUDE.md)
 
-- **Model trains/predicts on the permitted CSV only.** No external data as model
-  input — ever.
-- External data, *if* the user confirms the official rules allow it, may appear
-  **only as a validation reference** (checks outputs after the fact, not shipped,
-  not required for the app to run). The pitch must never *depend* on it.
+- **Only HackerEarth-provided datasets may be used — confirmed by the official
+  rules.** "The use of external datasets may result in disqualification." This is
+  absolute: no external data as model input, as a validation reference, as a
+  shipped file, or as a computed cross-check. Everything — model AND validation —
+  runs on the permitted CSV only.
+- A live, *spoken* common-knowledge aside (e.g. "this corridor is famously
+  congested") is permissible only as unscripted context with **zero** data file,
+  join, or computed statistic behind it. Nothing in code or artifacts references
+  anything external.
 - Artifacts stay aggregated/small; source zip ≤ 50 MB; raw CSV never shipped.
 
 ## The four beats
@@ -67,12 +71,10 @@ Self-contained, compliant proof the Impact Score is real — load-bearing:
   the calibrated `peak_hour`. Proves it's human congestion, not noise.
 - **Rank stability** — chronic hotspots stay hot week-over-week.
 
-**Additive, optional, non-load-bearing:** *if* the user confirms external data is
-rule-permitted, a one-time offline cross-check maps top-N predicted hotspots to a
-public Bengaluru congested-corridor list and reports a single stat
-("X% of our top-20 fall on independently-recognized corridors"). The external
-file is **not shipped**; this is a cited reference, dropped with no loss if
-disallowed. Claims are only made if the matches are real (verified post-pipeline).
+These three are fully self-contained on the permitted CSV and need nothing
+external. **No external cross-check** is performed (rules forbid it). The pitch
+may, verbally and unscripted, note that top hotspots sit on well-known corridors —
+but no statistic is computed and no external file exists.
 
 ### 3. Prescriptive ROI (the payoff)
 
@@ -135,7 +137,6 @@ Priority tiers per day so a working demo exists at every checkpoint.
 - Weak model → quality-gated fallback to formula (already specced).
 - No rank divergence → lead with validation + ROI, soften the gap claim.
 - Time-lapse fiddly → static hour-slider.
-- External validation disallowed → drop one sentence, self-contained proof stands.
 - What-if compute risk → all coverage numbers precomputed; UI only reads them.
 
 ## Decomposition note
