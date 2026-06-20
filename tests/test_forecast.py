@@ -117,6 +117,25 @@ def test_forecast_fields_one_row_per_cell():
         assert col in fields.columns
     assert all(len(v) == 7 for v in fields["dow_profile"])
 
+def test_forecast_fields_thin_cell_has_no_nulls():
+    # A cell active in only one week is dropped from the weekly panel (no
+    # next-week label), but forecast_fields must still emit a complete,
+    # null-free row for it — the static UI iterates these fields per cell.
+    df = _df(seed=5)
+    week1 = pd.date_range("2024-01-01", periods=3, freq="D")  # Mon-Wed, one week
+    thin = pd.DataFrame([{"cell_id": "thin", "date": d.date(), "peak_factor": 1.5,
+                          "is_named_junction": False, "incident_impact": 5.0}
+                         for d in week1])
+    fields, _ = forecast_fields(pd.concat([df, thin], ignore_index=True))
+    assert "thin" in set(fields["cell_id"])
+    row = fields.set_index("cell_id").loc["thin"]
+    assert row["risk_next_week"] == 0.0 and row["weekly_forecast"] == 0.0
+    assert isinstance(row["dow_profile"], list) and len(row["dow_profile"]) == 7
+    assert abs(sum(row["dow_profile"]) - 1.0) < 1e-9  # real profile, not discarded
+    assert isinstance(row["forecast_daily"], list) and len(row["forecast_daily"]) == 7
+    assert not row["anomaly_flag"]
+    assert fields.notna().all().all()  # no nulls anywhere in the artifact frame
+
 import pytest
 from pipeline import config as _cfg
 

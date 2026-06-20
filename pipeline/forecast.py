@@ -167,7 +167,11 @@ def forecast_fields(df: pd.DataFrame, model_out: str | None = None):
     prof = dow_profile(df)
     daily = forecast_daily(fields["weekly_forecast"], prof)
     anom = anomaly(panel)
-    cells = list(fields.index)
+    # Key on EVERY cell in the input, not just panel survivors: cells with a
+    # single active week are dropped from the weekly panel (no next-week label)
+    # but must still get a complete row — the fillna/apply defaults below supply
+    # risk=0, a real dow_profile, zeroed forecast_daily, and anomaly_flag=False.
+    cells = sorted(df["cell_id"].unique())
     out = pd.DataFrame({"cell_id": cells})
     out["risk_next_week"] = out["cell_id"].map(fields["risk_next_week"]).fillna(0.0)
     out["weekly_forecast"] = out["cell_id"].map(fields["weekly_forecast"]).fillna(0.0)
