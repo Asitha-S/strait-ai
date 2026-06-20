@@ -1,0 +1,49 @@
+import type { AppData } from "@/lib/types";
+import KpiStrip from "@/components/panels/KpiStrip";
+
+export interface AppShellProps {
+  data: AppData;
+}
+
+export default function AppShell({ data }: AppShellProps) {
+  return (
+    <div className="flex h-screen flex-col bg-slate-0">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-8 border-b border-slate-4 bg-slate-1 px-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-accent-primary/15 font-mono text-sm font-semibold text-accent-primary">
+            SA
+          </div>
+          <div className="flex flex-col leading-tight">
+            <span className="text-sm font-semibold text-text-primary">
+              Strait AI
+            </span>
+            <span className="text-xs text-text-secondary">
+              Bengaluru BTP &middot; Congestion Intelligence
+            </span>
+          </div>
+        </div>
+
+        <KpiStrip kpis={data.kpis} meta={data.meta} />
+      </header>
+
+      <div className="flex flex-1 gap-4 overflow-hidden p-4">
+        <main
+          role="region"
+          aria-label="Map"
+          className="relative flex flex-1 items-center justify-center rounded-lg border border-slate-4 bg-slate-1"
+        >
+          <span className="text-sm text-text-muted">Map</span>
+        </main>
+
+        <aside
+          aria-label="Detail panels"
+          className="flex w-[380px] shrink-0 flex-col gap-4 overflow-y-auto"
+        >
+          <div className="flex min-h-[160px] flex-col rounded-lg border border-slate-4 bg-slate-1" />
+          <div className="flex min-h-[160px] flex-col rounded-lg border border-slate-4 bg-slate-1" />
+          <div className="flex min-h-[160px] flex-col rounded-lg border border-slate-4 bg-slate-1" />
+        </aside>
+      </div>
+    </div>
+  );
+}
