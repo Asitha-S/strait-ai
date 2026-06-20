@@ -3,6 +3,7 @@ import KpiStrip from "@/components/panels/KpiStrip";
 import Scorecard from "@/components/panels/Scorecard";
 import ValidationPanel from "@/components/panels/ValidationPanel";
 import CoveragePanel from "@/components/panels/CoveragePanel";
+import IntegrityBadge from "@/components/panels/IntegrityBadge";
 import MapView from "@/components/map/MapView";
 import LayerSwitcher from "@/components/map/LayerSwitcher";
 
@@ -48,6 +49,7 @@ export default function AppShell({ data }: AppShellProps) {
           <Scorecard hotspots={data.hotspots} meta={data.meta} />
           <ValidationPanel validation={data.validation} meta={data.meta} />
           <CoveragePanel coverage={data.coverage} hotspots={data.hotspots} />
+          <IntegrityBadge meta={data.meta} />
         </aside>
       </div>
     </div>
