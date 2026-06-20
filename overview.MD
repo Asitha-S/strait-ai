@@ -104,6 +104,14 @@ Identify **illegal parking hotspots** that are structurally problematic, not jus
 
 ## 4. Congestion Impact and “Congestion Debt” Modelling
 
+> ⚠️ **SUPERSEDED (2026-06-20). Not implemented — do not pitch.** This section describes a
+> **duration-based** "congestion debt" model (Impact = duration × severity × …, "vehicle-minutes
+> of capacity loss"). The permitted dataset has `closed_datetime` and `action_taken_timestamp`
+> **100% null**, so no clearance/obstruction duration exists. The **shipped** model is
+> **duration-free**: `incident_impact = sev_violation × sev_vehicle × junction_factor × peak_factor`
+> (`pipeline/enrich.py`). Do **not** claim vehicle-minutes / lane-minutes / capacity loss.
+> See `docs/superpowers/specs/2026-06-18-strait-parking-congestion-intelligence-design.md` and `CLAUDE.md`.
+
 ### 4.1 Conceptual Basis From Research
 Several studies quantify how on-street and illegal parking reduce road capacity and increase congestion:
 - Illegal double parking can increase congestion levels by over 50% and up to 200%, with road capacity reductions of 15–30% depending on event duration.[4]
@@ -137,6 +145,13 @@ Interpretation: total “vehicle-minute-equivalents” of capacity loss due to i
 You can normalize or scale this to a 0–1 **congestion impact score** per hotspot by dividing by the max across all hotspots (or using a percentile rank).
 
 ### 4.4 Queueing / Capacity-Informed Enhancement (Optional but Differentiating)
+
+> ⚠️ **SUPERSEDED (2026-06-20). Not implemented — do not pitch.** The capacity figures here
+> ("15–30% capacity reduction", "150–300 vehicles/hour", M/M/∞ queueing) come from external
+> Western traffic studies and **cannot be justified from ticket-only data** for Bengaluru.
+> Make **no** road-capacity or vehicles/hour claim. `pipeline/config.py` holds only dimensionless
+> severity/peak scoring weights — no capacity constants.
+
 If time permits, enrich the model using simplified ideas from queueing and capacity analysis:
 - Approximate capacity reduction: use literature estimates that illegal parking can reduce link capacity by 150–300 vehicles per hour.[3][4]
 - For each hotspot, estimate:
@@ -237,6 +252,14 @@ Present this as a **“Recommended Patrol Plan”**:
 - For each team: ordered list of hotspots, ETAs, and expected congestion debt reduction.
 
 ### 7.3 Policy / What-If Simulator
+
+> ⚠️ **SUPERSEDED (2026-06-20) — scope correction.** A what-if simulator is still planned
+> (`web/lib/patrol.ts`), but it must output **violation/impact COVERAGE %** ("patrolling these K
+> cells addresses Y% of recorded congestion-impact") and **never a traffic or congestion-REDUCTION %**
+> — that number is unsupported by ticket-only data. The honest, precomputed basis is
+> `pipeline/coverage.py` → `artifacts/coverage.json` ("% of impact covered"). Do **not** claim
+> "congestion drops X%".
+
 Build a simple simulation UI where the operator can:
 - Adjust patrol count (M)
 - Adjust enforcement effectiveness (e.g., probability that a visit actually removes offenders)
