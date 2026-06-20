@@ -1,5 +1,6 @@
 import type { AppData } from "@/lib/types";
 import KpiStrip from "@/components/panels/KpiStrip";
+import MapView from "@/components/map/MapView";
 
 export interface AppShellProps {
   data: AppData;
@@ -30,9 +31,9 @@ export default function AppShell({ data }: AppShellProps) {
         <main
           role="region"
           aria-label="Map"
-          className="relative flex flex-1 items-center justify-center rounded-lg border border-slate-4 bg-slate-1"
+          className="relative flex-1 overflow-hidden rounded-lg border border-slate-4 bg-slate-1"
         >
-          <span className="text-sm text-text-muted">Map</span>
+          <MapView hotspots={data.hotspots} />
         </main>
 
         <aside
