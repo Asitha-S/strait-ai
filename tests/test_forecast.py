@@ -106,3 +106,26 @@ def test_anomaly_fires_on_spike_not_flat():
     a = anomaly(panel)
     assert bool(a.loc["spike", "anomaly_flag"]) is True
     assert bool(a.loc["flat", "anomaly_flag"]) is False
+
+from pipeline.forecast import forecast_fields
+
+def test_forecast_fields_one_row_per_cell():
+    fields, metrics = forecast_fields(_df(seed=3))
+    assert set(fields["cell_id"]) == {"a", "b"}
+    for col in ["risk_next_week", "weekly_forecast", "dow_profile",
+                "forecast_daily", "anomaly_flag", "anomaly_score"]:
+        assert col in fields.columns
+    assert all(len(v) == 7 for v in fields["dow_profile"])
+
+import pytest
+from pipeline import config as _cfg
+
+@pytest.mark.skipif(not os.path.exists(_cfg.RAW_CSV), reason="raw CSV not present")
+def test_real_csv_beats_persistence_and_clears_floor():
+    from pipeline import load, enrich, hotspots
+    df = hotspots.assign_cells(enrich.enrich(load.load_violations(_cfg.RAW_CSV)))
+    panel = build_weekly_panel(df)
+    _, m = train_predict(panel)
+    assert m["fallback"] is False, f"fell back: {m['fallback_reason']} (auc={m['auc']})"
+    assert m["auc"] >= _cfg.RISK_MIN_AUC
+    assert m["spearman"] > m["baseline_spearman"]

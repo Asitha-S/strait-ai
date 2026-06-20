@@ -160,3 +160,21 @@ def anomaly(panel: pd.DataFrame) -> pd.DataFrame:
             flag = bool(score >= config.ANOMALY_Z and trending)
         rows.append({"cell_id": cell, "anomaly_score": float(score), "anomaly_flag": flag})
     return pd.DataFrame(rows).set_index("cell_id")
+
+def forecast_fields(df: pd.DataFrame, model_out: str | None = None):
+    panel = build_weekly_panel(df)
+    fields, metrics = train_predict(panel, model_out=model_out)
+    prof = dow_profile(df)
+    daily = forecast_daily(fields["weekly_forecast"], prof)
+    anom = anomaly(panel)
+    cells = list(fields.index)
+    out = pd.DataFrame({"cell_id": cells})
+    out["risk_next_week"] = out["cell_id"].map(fields["risk_next_week"]).fillna(0.0)
+    out["weekly_forecast"] = out["cell_id"].map(fields["weekly_forecast"]).fillna(0.0)
+    out["dow_profile"] = out["cell_id"].map(prof["dow_profile"]).apply(
+        lambda v: v if isinstance(v, list) else [1.0 / 7.0] * 7)
+    out["forecast_daily"] = out["cell_id"].map(daily).apply(
+        lambda v: v if isinstance(v, list) else [0.0] * 7)
+    out["anomaly_flag"] = out["cell_id"].map(anom["anomaly_flag"]).fillna(False).astype(bool)
+    out["anomaly_score"] = out["cell_id"].map(anom["anomaly_score"]).fillna(0.0).astype(float)
+    return out, metrics
