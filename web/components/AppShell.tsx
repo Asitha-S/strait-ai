@@ -2,6 +2,7 @@ import type { AppData } from "@/lib/types";
 import KpiStrip from "@/components/panels/KpiStrip";
 import Scorecard from "@/components/panels/Scorecard";
 import ValidationPanel from "@/components/panels/ValidationPanel";
+import CoveragePanel from "@/components/panels/CoveragePanel";
 import MapView from "@/components/map/MapView";
 import LayerSwitcher from "@/components/map/LayerSwitcher";
 
@@ -46,7 +47,7 @@ export default function AppShell({ data }: AppShellProps) {
         >
           <Scorecard hotspots={data.hotspots} meta={data.meta} />
           <ValidationPanel validation={data.validation} meta={data.meta} />
-          <div className="flex min-h-[160px] flex-col rounded-lg border border-slate-4 bg-slate-1" />
+          <CoveragePanel coverage={data.coverage} hotspots={data.hotspots} />
         </aside>
       </div>
     </div>

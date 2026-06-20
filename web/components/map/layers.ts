@@ -2,6 +2,7 @@ import { ScatterplotLayer } from "@deck.gl/layers";
 import type { Layer } from "@deck.gl/core";
 import type { Layer as ActiveLayer } from "../../lib/store";
 import type { Hotspot } from "../../lib/types";
+import { topKCells } from "../../lib/patrol";
 import {
   sequentialRamp,
   CONFIDENCE_MUTED_RGBA,
@@ -182,25 +183,67 @@ function buildConfidenceLayer(hotspots: Hotspot[]): Layer {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Patrol what-if highlight — a thin outline ring over the top-K cells for
+// the current `whatIfK`, drawn over whichever base layer is active so the
+// CoveragePanel's slider has a visible map counterpart. Pure outline (no
+// fill) so it reads as a selection overlay, not a competing intensity cue.
+// ---------------------------------------------------------------------------
+
+const HIGHLIGHT_RING_RADIUS_M = 180;
+
+function buildPatrolHighlightLayer(hotspots: Hotspot[], k: number): Layer {
+  const topCells = topKCells(hotspots, k);
+  return new ScatterplotLayer<Hotspot>({
+    id: "patrol-highlight-layer",
+    data: topCells,
+    pickable: false,
+    stroked: true,
+    filled: false,
+    radiusUnits: "meters",
+    radiusMinPixels: 6,
+    radiusMaxPixels: 48,
+    lineWidthMinPixels: 2,
+    getPosition: (d) => [d.lng, d.lat],
+    getRadius: HIGHLIGHT_RING_RADIUS_M,
+    getLineColor: hexToRgba(ACCENT.primary, 255),
+    getLineWidth: 2,
+  });
+}
+
 /**
  * Pure builder for the map's deck.gl layer stack, keyed by the active
  * layer mode: "burden" (current congestion impact), "risk" (next-week
  * forecast), "criticality" (binary critical-cell highlight), and
- * "confidence" (observation-density coverage device).
+ * "confidence" (observation-density coverage device). The patrol what-if
+ * highlight (top-K outline ring) is layered on top regardless of mode when
+ * `whatIfK` is provided.
  */
-export function buildLayers(hotspots: Hotspot[], activeLayer: ActiveLayer): Layer[] {
+export function buildLayers(
+  hotspots: Hotspot[],
+  activeLayer: ActiveLayer,
+  whatIfK?: number,
+): Layer[] {
   if (hotspots.length === 0) return [];
 
-  switch (activeLayer) {
-    case "burden":
-      return [buildBurdenLayer(hotspots)];
-    case "risk":
-      return [buildRiskLayer(hotspots)];
-    case "criticality":
-      return [buildCriticalityLayer(hotspots)];
-    case "confidence":
-      return [buildConfidenceLayer(hotspots)];
-    default:
-      return [];
+  const baseLayer = (() => {
+    switch (activeLayer) {
+      case "burden":
+        return buildBurdenLayer(hotspots);
+      case "risk":
+        return buildRiskLayer(hotspots);
+      case "criticality":
+        return buildCriticalityLayer(hotspots);
+      case "confidence":
+        return buildConfidenceLayer(hotspots);
+      default:
+        return null;
+    }
+  })();
+
+  const layers: Layer[] = baseLayer ? [baseLayer] : [];
+  if (whatIfK && whatIfK > 0) {
+    layers.push(buildPatrolHighlightLayer(hotspots, whatIfK));
   }
+  return layers;
 }

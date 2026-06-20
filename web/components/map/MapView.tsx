@@ -29,6 +29,7 @@ export default function MapView({ hotspots }: MapViewProps) {
 
   const activeLayer = useStore((s) => s.activeLayer);
   const selectCell = useStore((s) => s.selectCell);
+  const whatIfK = useStore((s) => s.whatIfK);
 
   // Mount MapLibre + the deck.gl overlay once.
   useEffect(() => {
@@ -73,8 +74,8 @@ export default function MapView({ hotspots }: MapViewProps) {
 
   // Update deck.gl layers whenever hotspots or the active layer mode change.
   useEffect(() => {
-    overlayRef.current?.setProps({ layers: buildLayers(hotspots, activeLayer) });
-  }, [hotspots, activeLayer]);
+    overlayRef.current?.setProps({ layers: buildLayers(hotspots, activeLayer, whatIfK) });
+  }, [hotspots, activeLayer, whatIfK]);
 
   return (
     <div
