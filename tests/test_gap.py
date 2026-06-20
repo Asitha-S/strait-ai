@@ -32,3 +32,12 @@ def test_rank_divergence_reports_correlation():
     assert set(d.keys()) == {"gap_rank_correlation", "gap_divergence_ok"}
     assert -1.0 <= d["gap_rank_correlation"] <= 1.0
     assert d["gap_divergence_ok"] is True               # impact vs count anti-correlated here
+
+
+def test_rank_divergence_degenerate_single_row_returns_none():
+    # A single-row frame causes spearmanr to return NaN (numpy.float64, not Python float).
+    # The fix must catch this and return gap_rank_correlation=None, gap_divergence_ok=False.
+    single = pd.DataFrame({"cell_id": ["x"], "cis_raw": [42.0], "volume": [5]})
+    d = rank_divergence(single)
+    assert d["gap_rank_correlation"] is None
+    assert d["gap_divergence_ok"] is False

@@ -25,7 +25,7 @@ def enforcement_gap(hotspots: pd.DataFrame) -> pd.DataFrame:
 
 def rank_divergence(hotspots: pd.DataFrame) -> dict:
     c = spearmanr(hotspots["cis_raw"], hotspots["volume"]).correlation
-    if c is None or (isinstance(c, float) and np.isnan(c)):
+    if c is None or np.isnan(c):
         return {"gap_rank_correlation": None, "gap_divergence_ok": False}
     c = float(c)
     return {"gap_rank_correlation": c,
