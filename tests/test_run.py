@@ -1,14 +1,14 @@
 import json
 import warnings
-import numpy as np
+
 import pandas as pd
+
 from pipeline import config, run
 
 
 def _write_synthetic_csv(path, n_weeks=20, seed=3):
     """A small but realistic raw CSV: 3 distinct cells over n_weeks, schema-compatible
     with load_violations (created_datetime as +00, lat/lng, vehicle/violation, status)."""
-    rng = np.random.default_rng(seed)
     days = pd.date_range("2024-01-01", periods=n_weeks * 7, freq="D")
     cells = [(12.971, 77.594, "BTP051 - Safina Plaza Junction", "HGV"),
              (12.961, 77.601, "No Junction", "CAR"),

@@ -1,11 +1,13 @@
 import os
+
+import joblib
 import numpy as np
 import pandas as pd
-import joblib
-from sklearn.ensemble import HistGradientBoostingRegressor
-from sklearn.model_selection import TimeSeriesSplit
-from sklearn.metrics import roc_auc_score
 from scipy.stats import spearmanr
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import TimeSeriesSplit
+
 from pipeline import config
 
 WEEKLY_FEATURES = ["base_rate", "prev_week", "roll3_week", "trend",
@@ -102,9 +104,11 @@ def train_predict(panel: pd.DataFrame, model_out: str | None = None):
         pred = m.predict(X[tem])
         yt = p.loc[tem, "next_week_impact"].to_numpy()
         base = p.loc[tem, "prev_week"].to_numpy()  # persistence baseline
-        spear.append(spearmanr(yt, pred).correlation); prec.append(_precision_at_k(yt, pred))
+        spear.append(spearmanr(yt, pred).correlation)
+        prec.append(_precision_at_k(yt, pred))
         aucs.append(_topq_auc(yt, pred))
-        bspear.append(spearmanr(yt, base).correlation); bprec.append(_precision_at_k(yt, base))
+        bspear.append(spearmanr(yt, base).correlation)
+        bprec.append(_precision_at_k(yt, base))
         baucs.append(_topq_auc(yt, base))
     auc, sp, pr = _mean(aucs), _mean(spear), _mean(prec)
     b_auc, b_sp, b_pr = _mean(baucs), _mean(bspear), _mean(bprec)

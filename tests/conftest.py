@@ -1,6 +1,7 @@
 import pandas as pd
 import pytest
 
+
 @pytest.fixture
 def raw_rows():
     # minimal rows mirroring the real schema's relevant columns

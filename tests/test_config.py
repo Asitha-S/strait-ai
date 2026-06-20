@@ -1,5 +1,6 @@
 from pipeline import config
 
+
 def test_severity_tables_present():
     assert config.VIOLATION_SEVERITY["PARKING IN A MAIN ROAD"] == 3.0
     assert config.VIOLATION_SEVERITY["NO PARKING"] == 1.0

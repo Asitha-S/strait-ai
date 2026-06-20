@@ -1,6 +1,8 @@
 import pandas as pd
-from pipeline.enrich import enrich, parse_subtypes, peak_bucket
+
 from pipeline import config
+from pipeline.enrich import enrich, parse_subtypes, peak_bucket
+
 
 def test_parse_subtypes():
     assert parse_subtypes('["PARKING IN A MAIN ROAD","NO PARKING"]') == \

@@ -1,4 +1,5 @@
 import pandas as pd
+
 from pipeline.coverage import coverage_curve
 
 
@@ -16,7 +17,7 @@ def test_coverage_curve_monotonic_and_full():
     assert out["curve"][0]["k"] == 1
     assert abs(cov[0] - 0.70) < 1e-9              # top cell = 70/100
     assert abs(cov[-1] - 1.0) < 1e-9             # all cells -> 100%
-    assert all(b >= a for a, b in zip(cov, cov[1:]))   # non-decreasing
+    assert all(b >= a for a, b in zip(cov, cov[1:], strict=False))   # non-decreasing
     assert out["curve_truncated"] is False
     assert out["curve_max_k"] == 4
     assert abs(out["curve_max_coverage"] - 1.0) < 1e-9

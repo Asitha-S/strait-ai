@@ -1,5 +1,7 @@
 import pandas as pd
-from pipeline.timeseries import hotspot_timeseries, city_kpis
+
+from pipeline.timeseries import city_kpis, hotspot_timeseries
+
 
 def _df():
     return pd.DataFrame({

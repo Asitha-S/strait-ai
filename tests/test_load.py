@@ -1,5 +1,5 @@
-import pandas as pd
 from pipeline.load import load_violations
+
 
 def test_drops_invalid_rows(raw_csv):
     df = load_violations(raw_csv)

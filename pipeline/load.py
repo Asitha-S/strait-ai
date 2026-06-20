@@ -1,5 +1,7 @@
 import pandas as pd
+
 from pipeline import config
+
 
 def load_violations(path: str) -> pd.DataFrame:
     df = pd.read_csv(path, low_memory=False)

@@ -1,7 +1,20 @@
 import os
+
 import numpy as np
 import pandas as pd
-from pipeline.forecast import build_weekly_panel, WEEKLY_FEATURES, train_predict, dow_profile, forecast_daily
+import pytest
+
+from pipeline import config as _cfg
+from pipeline.forecast import (
+    WEEKLY_FEATURES,
+    anomaly,
+    build_weekly_panel,
+    dow_profile,
+    forecast_daily,
+    forecast_fields,
+    train_predict,
+)
+
 
 def _df(n_weeks=14, seed=0):
     rng = np.random.default_rng(seed)
@@ -108,7 +121,9 @@ def _learnable_df(n_weeks=30, sigma=2.0, seed=7):
     return pd.DataFrame(rows)
 
 def test_non_fallback_exercises_full_training_path(tmp_path):
-    import warnings, joblib
+    import warnings
+
+    import joblib
     out = str(tmp_path / "risk_model.joblib")
     with warnings.catch_warnings():
         # benign scipy warning on folds whose predictions happen to be constant
@@ -138,7 +153,6 @@ def test_forecast_daily_decomposes_weekly():
         assert abs(sum(daily[cell]) - wf[cell]) < 1e-6
         assert len(daily[cell]) == 7
 
-from pipeline.forecast import anomaly
 
 def _spiking_df():
     days = pd.date_range("2024-01-01", periods=13 * 7, freq="D")
@@ -159,7 +173,6 @@ def test_anomaly_fires_on_spike_not_flat():
     assert bool(a.loc["spike", "anomaly_flag"]) is True
     assert bool(a.loc["flat", "anomaly_flag"]) is False
 
-from pipeline.forecast import forecast_fields
 
 def test_forecast_fields_one_row_per_cell():
     fields, metrics = forecast_fields(_df(seed=3))
@@ -188,12 +201,10 @@ def test_forecast_fields_thin_cell_has_no_nulls():
     assert not row["anomaly_flag"]
     assert fields.notna().all().all()  # no nulls anywhere in the artifact frame
 
-import pytest
-from pipeline import config as _cfg
 
 @pytest.mark.skipif(not os.path.exists(_cfg.RAW_CSV), reason="raw CSV not present")
 def test_real_csv_beats_persistence_and_clears_floor():
-    from pipeline import load, enrich, hotspots
+    from pipeline import enrich, hotspots, load
     df = hotspots.assign_cells(enrich.enrich(load.load_violations(_cfg.RAW_CSV)))
     panel = build_weekly_panel(df)
     _, m = train_predict(panel)

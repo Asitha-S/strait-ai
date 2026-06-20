@@ -1,8 +1,7 @@
-import numpy as np
 import pandas as pd
-from pipeline.validation import temporal_face_validity, rank_stability, build_validation
+
 from pipeline.forecast import build_weekly_panel
-from pipeline import config
+from pipeline.validation import build_validation, rank_stability, temporal_face_validity
 
 
 def _df(n_weeks=8):

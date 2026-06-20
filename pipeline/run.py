@@ -1,7 +1,21 @@
-import os
 import datetime as dt
-from pipeline import (config, load, enrich, hotspots, timeseries, offenders,
-                      forecast, priority, gap, validation, coverage, export)
+import os
+
+from pipeline import (
+    config,
+    coverage,
+    enrich,
+    export,
+    forecast,
+    gap,
+    hotspots,
+    load,
+    offenders,
+    priority,
+    timeseries,
+    validation,
+)
+
 
 def main():
     df = load.load_violations(config.RAW_CSV)
@@ -14,7 +28,7 @@ def main():
     model_out = os.path.join(config.ROOT, "models", "risk_model.joblib")
     fields, metrics = forecast.forecast_fields(df, model_out=model_out)
     hot = hot.merge(fields, on="cell_id", how="left")
-    risk = dict(zip(fields["cell_id"], fields["risk_next_week"]))
+    risk = dict(zip(fields["cell_id"], fields["risk_next_week"], strict=False))
     hot = priority.priority_score(hot, risk)
     hot = gap.enforcement_gap(hot)
     panel = forecast.build_weekly_panel(df)

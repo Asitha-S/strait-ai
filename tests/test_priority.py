@@ -1,5 +1,7 @@
 import pandas as pd
+
 from pipeline.priority import priority_score
+
 
 def test_priority_blend_and_sort():
     hot = pd.DataFrame({

@@ -58,12 +58,12 @@ def test_real_csv_gap_fields_complete_and_divergence_recorded_honestly():
     # spec's demo-safe fallback). It asserts the pipeline produces COMPLETE, HONEST
     # gap fields end-to-end: both tiers populate and the divergence verdict is
     # recorded with real JSON-native types whatever its value.
-    from pipeline import load, enrich, hotspots, forecast, priority, gap
+    from pipeline import enrich, forecast, gap, hotspots, load, priority
     df = hotspots.assign_cells(enrich.enrich(load.load_violations(_cfg.RAW_CSV)))
     hot = hotspots.aggregate_hotspots(df)
     fields, metrics = forecast.forecast_fields(df)
     hot = hot.merge(fields, on="cell_id", how="left")
-    hot = priority.priority_score(hot, dict(zip(fields["cell_id"], fields["risk_next_week"])))
+    hot = priority.priority_score(hot, dict(zip(fields["cell_id"], fields["risk_next_week"], strict=False)))
     hot = gap.enforcement_gap(hot)
     for col in ("enforcement_count", "enforcement_gap", "gap_tier"):
         assert col in hot.columns, col

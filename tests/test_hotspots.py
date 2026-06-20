@@ -1,6 +1,9 @@
 import warnings
+
 import pandas as pd
-from pipeline.hotspots import assign_cells, aggregate_hotspots
+
+from pipeline.hotspots import aggregate_hotspots, assign_cells
+
 
 def _df():
     return pd.DataFrame({

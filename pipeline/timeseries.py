@@ -1,5 +1,6 @@
 import pandas as pd
 
+
 def hotspot_timeseries(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
     d["day_type"] = d["is_weekend"].map({True: "weekend", False: "weekday"})

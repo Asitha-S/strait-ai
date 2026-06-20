@@ -1,5 +1,8 @@
-import json, os
+import json
+import os
+
 import pandas as pd
+
 
 def _records(df: pd.DataFrame) -> list:
     # convert to JSON-native python types

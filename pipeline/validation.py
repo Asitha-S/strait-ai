@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
+
 from pipeline import config
 
 _PREDICTIVE_KEYS = ["auc", "spearman", "precision_at_20", "baseline_auc",
@@ -23,7 +24,7 @@ def rank_stability(panel: pd.DataFrame) -> dict:
     weeks = sorted(panel["week"].unique())
     wide = panel.pivot_table(index="cell_id", columns="week", values="impact")
     corrs = []
-    for w1, w2 in zip(weeks[:-1], weeks[1:]):
+    for w1, w2 in zip(weeks[:-1], weeks[1:], strict=False):
         pair = wide[[w1, w2]].dropna()
         if len(pair) >= 3 and pair[w1].nunique() > 1 and pair[w2].nunique() > 1:
             c = spearmanr(pair[w1], pair[w2]).correlation

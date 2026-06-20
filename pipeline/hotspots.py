@@ -1,6 +1,8 @@
 import numpy as np
 import pandas as pd
+
 from pipeline import config
+
 
 def assign_cells(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
