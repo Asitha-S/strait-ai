@@ -179,6 +179,7 @@ def forecast_fields(df: pd.DataFrame, model_out: str | None = None):
         lambda v: v if isinstance(v, list) else [1.0 / 7.0] * 7)
     out["forecast_daily"] = out["cell_id"].map(daily).apply(
         lambda v: v if isinstance(v, list) else [0.0] * 7)
-    out["anomaly_flag"] = out["cell_id"].map(anom["anomaly_flag"]).fillna(False).astype(bool)
+    _flag = out["cell_id"].map(anom["anomaly_flag"])
+    out["anomaly_flag"] = _flag.where(_flag.notna(), False).astype(bool)
     out["anomaly_score"] = out["cell_id"].map(anom["anomaly_score"]).fillna(0.0).astype(float)
     return out, metrics

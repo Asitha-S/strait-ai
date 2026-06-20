@@ -1,3 +1,4 @@
+import warnings
 import pandas as pd
 from pipeline.hotspots import assign_cells, aggregate_hotspots
 
@@ -27,6 +28,38 @@ def test_aggregate_cis_and_shares():
     assert big["cis_100"] == 100.0                 # top cell -> percentile 100
     # peak_share = impact in peak rows / total = 10/15
     assert abs(big["peak_share"] - (10.0/15.0)) < 1e-9
+
+def test_repeat_share_is_per_cell_not_global():
+    # "X" is prolific citywide (3 tickets) but appears only once in each cell, so
+    # it is NOT a repeat offender in any cell. "Y" hits the same cell 3x -> repeat
+    # there. A global repeat flag would wrongly mark all of X's cells.
+    df = pd.DataFrame({
+        "latitude":  [12.900, 12.910, 12.920, 12.930, 12.930, 12.930],
+        "longitude": [77.600, 77.610, 77.620, 77.630, 77.630, 77.630],
+        "incident_impact": [1.0, 1.0, 1.0, 2.0, 2.0, 2.0],
+        "peak_factor": [0.6] * 6,
+        "is_named_junction": [False] * 6,
+        "sev_vehicle": [0.4] * 6,
+        "vehicle_number": ["X", "X", "X", "Y", "Y", "Y"],
+        "subtypes": [["NO PARKING"]] * 6,
+    })
+    h = aggregate_hotspots(assign_cells(df))
+    assert (h[h["volume"] == 1]["repeat_share"] == 0.0).all()   # X: once per cell
+    y_cell = h[h["volume"] == 3].iloc[0]
+    assert abs(y_cell["repeat_share"] - 1.0) < 1e-9             # Y: 3x same cell
+
+def test_no_downcast_futurewarning_on_zero_impact_cell():
+    # Using np.nan (not pd.NA) for the zero-denominator avoids the pandas
+    # object-downcast FutureWarning (which becomes breakage in pandas 3.x).
+    df = pd.DataFrame({
+        "latitude": [12.95, 12.96], "longitude": [77.60, 77.61],
+        "incident_impact": [0.0, 5.0], "peak_factor": [1.5, 1.5],
+        "is_named_junction": [True, True], "sev_vehicle": [2.5, 2.5],
+        "vehicle_number": ["KA00", "KA01"], "subtypes": [["NO PARKING"], ["NO PARKING"]],
+    })
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        aggregate_hotspots(assign_cells(df))   # raises if a FutureWarning fires
 
 def test_zero_impact_cell_yields_zero_shares_not_nan():
     df = pd.DataFrame({
