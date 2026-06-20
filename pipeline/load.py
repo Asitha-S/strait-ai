@@ -13,6 +13,11 @@ def load_violations(path: str) -> pd.DataFrame:
     df["created_ist"] = ist.values
     # valid Bengaluru bounding box
     df = df[df["latitude"].between(12.6, 13.4) & df["longitude"].between(77.3, 77.9)].copy()
+    # drop administratively void tickets (rejected/duplicate) so they don't
+    # inflate counts, CIS, rankings, or the training panel
+    if "validation_status" in df.columns:
+        status = df["validation_status"].astype(str).str.strip().str.lower()
+        df = df[~status.isin(config.EXCLUDED_VALIDATION_STATUSES)].copy()
     s = pd.to_datetime(df["created_ist"])
     df["hour"] = s.dt.hour.astype(int)
     df["dow"] = s.dt.dayofweek.astype(int)

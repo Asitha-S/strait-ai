@@ -8,6 +8,10 @@ ARTIFACTS_DIR = os.path.join(ROOT, "artifacts")
 # IST offset applied to the +00 timestamps
 IST_OFFSET_HOURS = 5.5
 
+# Administratively void tickets — excluded at load so they never inflate
+# counts / CIS / rankings / the training panel. (null/approved/processing kept.)
+EXCLUDED_VALIDATION_STATUSES = {"rejected", "duplicate"}
+
 # --- Severity: how much a violation subtype blocks the carriageway ---
 VIOLATION_SEVERITY = {
     "PARKING IN A MAIN ROAD": 3.0,
