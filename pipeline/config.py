@@ -49,3 +49,9 @@ HEAVY_VEHICLE_THRESHOLD = 2.0  # sev_vehicle >= this counts as heavy
 
 # --- Priority weights (must sum to 1.0) ---
 PRIORITY_WEIGHTS = {"cis": 0.4, "repeat": 0.2, "criticality": 0.2, "risk": 0.2}
+
+# --- Risk-forecast model (weekly cross-sectional) ---
+RISK_MIN_AUC = 0.6        # quality gate: top-quartile AUC floor; below -> fallback (w4=0)
+RISK_MIN_WEEKS = 8        # need >= this many distinct weeks to train at all
+ANOMALY_Z = 1.5           # z-score above a cell's expanding baseline to flag "heating up"
+ANOMALY_MIN_WEEKS = 4     # need >= this much history before an anomaly can fire
