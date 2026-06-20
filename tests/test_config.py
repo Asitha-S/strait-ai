@@ -19,3 +19,12 @@ def test_risk_model_constants_present_and_sane():
     assert config.RISK_MIN_WEEKS >= 4
     assert config.ANOMALY_Z > 0
     assert config.ANOMALY_MIN_WEEKS >= 2
+
+def test_insight_artifact_constants_present_and_sane():
+    from pipeline import config
+    assert 0.0 < config.GAP_TIER_THRESHOLD < 1.0
+    assert 0.0 < config.GAP_MAX_RANK_CORR <= 1.0
+    assert isinstance(config.COVERAGE_RANK_COL, str) and config.COVERAGE_RANK_COL
+    assert config.COVERAGE_MAX_K >= 10
+    assert config.COVERAGE_HEADLINE_K >= 1
+    assert 0.0 < config.COVERAGE_HEADLINE_TARGET < 1.0
