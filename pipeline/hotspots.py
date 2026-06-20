@@ -1,5 +1,8 @@
+import numpy as np
 import pandas as pd
+
 from pipeline import config
+
 
 def assign_cells(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
@@ -14,8 +17,10 @@ def assign_cells(df: pd.DataFrame) -> pd.DataFrame:
 def aggregate_hotspots(df: pd.DataFrame) -> pd.DataFrame:
     heavy = df["sev_vehicle"] >= config.HEAVY_VEHICLE_THRESHOLD
     peak = df["peak_factor"] >= config.PEAK_FACTOR["peak"]
-    vc = df["vehicle_number"].value_counts()
-    repeat_vehicle = df["vehicle_number"].map(vc) >= config.REPEAT_OFFENDER_MIN
+    # repeat offender is PER CELL: a vehicle ticketed >= MIN times in this cell,
+    # not citywide (a globally-prolific vehicle seen once here shouldn't count).
+    per_cell_count = df.groupby(["cell_id", "vehicle_number"])["vehicle_number"].transform("size")
+    repeat_vehicle = per_cell_count >= config.REPEAT_OFFENDER_MIN
     w = df.assign(_heavy=heavy.astype(float) * df["incident_impact"],
                   _peak=peak.astype(float) * df["incident_impact"],
                   _junc=df["is_named_junction"].astype(float) * df["incident_impact"],
@@ -28,7 +33,7 @@ def aggregate_hotspots(df: pd.DataFrame) -> pd.DataFrame:
         _peak=("_peak", "sum"), _junc=("_junc", "sum"),
         _heavy=("_heavy", "sum"), _repeat=("_repeat", "sum"),
     ).reset_index()
-    denom = out["cis_raw"].replace(0, pd.NA)
+    denom = out["cis_raw"].replace(0, np.nan)
     out["peak_share"] = (out["_peak"] / denom).fillna(0.0)
     out["junction_share"] = (out["_junc"] / denom).fillna(0.0)
     out["heavy_share"] = (out["_heavy"] / denom).fillna(0.0)

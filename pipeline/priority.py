@@ -1,5 +1,7 @@
 import pandas as pd
+
 from pipeline import config
+
 
 def priority_score(hotspots: pd.DataFrame, risk_by_cell: dict) -> pd.DataFrame:
     h = hotspots.copy()

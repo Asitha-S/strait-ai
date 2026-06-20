@@ -1,5 +1,7 @@
 import pandas as pd
+
 from pipeline.offenders import repeat_offenders
+
 
 def test_repeat_offenders_filtered_and_counted():
     df = pd.DataFrame({

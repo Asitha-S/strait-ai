@@ -1,5 +1,5 @@
-import pandas as pd
 from pipeline.load import load_violations
+
 
 def test_drops_invalid_rows(raw_csv):
     df = load_violations(raw_csv)
@@ -22,3 +22,11 @@ def test_drops_unparseable_timestamp(raw_csv):
     df = load_violations(raw_csv)
     # id3 has a valid coordinate but a bad timestamp -> dropped by timestamp filter alone
     assert 3 not in set(df["id"])
+
+def test_drops_rejected_and_duplicate_status(raw_csv):
+    df = load_violations(raw_csv)
+    # id5 (rejected) and id6 (duplicate) are valid in time + space but must be
+    # excluded so they don't inflate counts/CIS/rankings/the training panel.
+    assert 5 not in set(df["id"]) and 6 not in set(df["id"])
+    remaining = df["validation_status"].astype(str).str.strip().str.lower()
+    assert not remaining.isin({"rejected", "duplicate"}).any()

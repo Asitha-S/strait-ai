@@ -1,11 +1,13 @@
 import os
+
+import joblib
 import numpy as np
 import pandas as pd
-import joblib
-from sklearn.ensemble import HistGradientBoostingRegressor
-from sklearn.model_selection import TimeSeriesSplit
-from sklearn.metrics import roc_auc_score
 from scipy.stats import spearmanr
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import TimeSeriesSplit
+
 from pipeline import config
 
 WEEKLY_FEATURES = ["base_rate", "prev_week", "roll3_week", "trend",
@@ -28,7 +30,7 @@ def build_weekly_panel(df: pd.DataFrame) -> pd.DataFrame:
           .sort_values(["cell_id", "week"]).reset_index(drop=True))
     g = wk.groupby("cell_id")["impact"]
     wk["prev_week"] = g.shift(1).fillna(0.0)
-    wk["roll3_week"] = (g.shift(1).rolling(3, min_periods=1).mean()
+    wk["roll3_week"] = (g.apply(lambda s: s.shift(1).rolling(3, min_periods=1).mean())
                         .reset_index(level=0, drop=True).fillna(0.0))
     wk["base_rate"] = (g.apply(lambda s: s.shift(1).expanding().mean())
                        .reset_index(level=0, drop=True).fillna(0.0))
@@ -48,9 +50,11 @@ def build_weekly_panel(df: pd.DataFrame) -> pd.DataFrame:
     return wk.drop(columns=["peak_impact"])
 
 def _make_reg():
-    return HistGradientBoostingRegressor(max_iter=300, learning_rate=0.06, random_state=0)
+    return HistGradientBoostingRegressor(max_iter=config.HGBR_MAX_ITER,
+                                         learning_rate=config.HGBR_LEARNING_RATE,
+                                         random_state=0)
 
-def _precision_at_k(y_true, y_pred, frac=0.2):
+def _precision_at_k(y_true, y_pred, frac=config.PRECISION_AT_K_FRAC):
     n = len(y_true)
     k = max(1, int(round(n * frac)))
     top = set(np.argsort(-np.asarray(y_pred))[:k].tolist())
@@ -59,7 +63,7 @@ def _precision_at_k(y_true, y_pred, frac=0.2):
 
 def _topq_auc(y_true, y_pred):
     yt = np.asarray(y_true, dtype=float)
-    thr = np.quantile(yt, 0.75)
+    thr = np.quantile(yt, config.TOPQ_AUC_QUANTILE)
     label = (yt >= thr).astype(int)
     if len(set(label.tolist())) < 2:
         return None
@@ -83,14 +87,14 @@ def train_predict(panel: pd.DataFrame, model_out: str | None = None):
             m.update(extra)
         return _empty_fields(cells), m
     n_weeks = panel["week"].nunique() if len(panel) else 0
-    if len(panel) < 30 or n_weeks < config.RISK_MIN_WEEKS:
+    if len(panel) < config.RISK_MIN_PANEL_ROWS or n_weeks < config.RISK_MIN_WEEKS:
         return fb("insufficient_data")
     p = panel.sort_values("week").reset_index(drop=True)
     X = p[WEEKLY_FEATURES]
     y = np.log1p(p["next_week_impact"].clip(lower=0).to_numpy())
     uw = np.sort(p["week"].unique())
     spear, prec, aucs, bspear, bprec, baucs = [], [], [], [], [], []
-    for tr_i, te_i in TimeSeriesSplit(n_splits=4).split(uw):
+    for tr_i, te_i in TimeSeriesSplit(n_splits=config.CV_N_SPLITS).split(uw):
         train_weeks, test_weeks = set(uw[tr_i]), set(uw[te_i])
         trm = p["week"].isin(train_weeks).to_numpy()
         tem = p["week"].isin(test_weeks).to_numpy()
@@ -100,9 +104,11 @@ def train_predict(panel: pd.DataFrame, model_out: str | None = None):
         pred = m.predict(X[tem])
         yt = p.loc[tem, "next_week_impact"].to_numpy()
         base = p.loc[tem, "prev_week"].to_numpy()  # persistence baseline
-        spear.append(spearmanr(yt, pred).correlation); prec.append(_precision_at_k(yt, pred))
+        spear.append(spearmanr(yt, pred).correlation)
+        prec.append(_precision_at_k(yt, pred))
         aucs.append(_topq_auc(yt, pred))
-        bspear.append(spearmanr(yt, base).correlation); bprec.append(_precision_at_k(yt, base))
+        bspear.append(spearmanr(yt, base).correlation)
+        bprec.append(_precision_at_k(yt, base))
         baucs.append(_topq_auc(yt, base))
     auc, sp, pr = _mean(aucs), _mean(spear), _mean(prec)
     b_auc, b_sp, b_pr = _mean(baucs), _mean(bspear), _mean(bprec)
@@ -179,6 +185,7 @@ def forecast_fields(df: pd.DataFrame, model_out: str | None = None):
         lambda v: v if isinstance(v, list) else [1.0 / 7.0] * 7)
     out["forecast_daily"] = out["cell_id"].map(daily).apply(
         lambda v: v if isinstance(v, list) else [0.0] * 7)
-    out["anomaly_flag"] = out["cell_id"].map(anom["anomaly_flag"]).fillna(False).astype(bool)
+    _flag = out["cell_id"].map(anom["anomaly_flag"])
+    out["anomaly_flag"] = _flag.where(_flag.notna(), False).astype(bool)
     out["anomaly_score"] = out["cell_id"].map(anom["anomaly_score"]).fillna(0.0).astype(float)
     return out, metrics

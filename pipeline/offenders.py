@@ -1,5 +1,7 @@
 import pandas as pd
+
 from pipeline import config
+
 
 def repeat_offenders(df: pd.DataFrame) -> pd.DataFrame:
     g = df.groupby("vehicle_number")

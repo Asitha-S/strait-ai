@@ -8,6 +8,10 @@ ARTIFACTS_DIR = os.path.join(ROOT, "artifacts")
 # IST offset applied to the +00 timestamps
 IST_OFFSET_HOURS = 5.5
 
+# Administratively void tickets — excluded at load so they never inflate
+# counts / CIS / rankings / the training panel. (null/approved/processing kept.)
+EXCLUDED_VALIDATION_STATUSES = {"rejected", "duplicate"}
+
 # --- Severity: how much a violation subtype blocks the carriageway ---
 VIOLATION_SEVERITY = {
     "PARKING IN A MAIN ROAD": 3.0,
@@ -55,3 +59,25 @@ RISK_MIN_AUC = 0.6        # quality gate: top-quartile AUC floor; below -> fallb
 RISK_MIN_WEEKS = 8        # need >= this many distinct weeks to train at all
 ANOMALY_Z = 1.5           # z-score above a cell's expanding baseline to flag "heating up"
 ANOMALY_MIN_WEEKS = 4     # need >= this much history before an anomaly can fire
+
+# Model hyperparameters + cross-validation protocol (tunable in one place)
+RISK_MIN_PANEL_ROWS = 30  # need >= this many panel rows to train at all (else fallback)
+HGBR_MAX_ITER = 300
+HGBR_LEARNING_RATE = 0.06
+CV_N_SPLITS = 4
+PRECISION_AT_K_FRAC = 0.2  # top fraction for precision@k (reported as precision_at_20)
+TOPQ_AUC_QUANTILE = 0.75   # "top quartile" label cutoff for the AUC metric
+
+# --- Enforcement gap (blind-spots insight) ---
+# enforcement_gap = pct_rank(cis_raw) - pct_rank(enforcement_count).
+# |gap| >= threshold => "under" (high impact, low enforcement) / "over"; else "served".
+GAP_TIER_THRESHOLD = 0.15
+# Empirical guard: if impact-rank and enforcement-count-rank correlate at/above
+# this, the ranks barely diverge and the blind-spots story collapses -> not OK.
+GAP_MAX_RANK_CORR = 0.9
+
+# --- Coverage / ROI curve (prescriptive payoff) ---
+COVERAGE_RANK_COL = "priority"   # cells patrolled in this order
+COVERAGE_MAX_K = 300             # cap stored curve length (patrols beyond this are unrealistic)
+COVERAGE_HEADLINE_K = 20         # headline: % impact covered by deploying this many patrols
+COVERAGE_HEADLINE_TARGET = 0.5   # headline: patrols needed to cover this fraction of impact

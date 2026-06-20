@@ -1,11 +1,15 @@
-import json, os
+import json
+import os
+
 import pandas as pd
+
 
 def _records(df: pd.DataFrame) -> list:
     # convert to JSON-native python types
     return json.loads(df.to_json(orient="records"))
 
-def write_artifacts(out_dir, hotspots, timeseries, kpis, offenders, meta) -> list:
+def write_artifacts(out_dir, hotspots, timeseries, kpis, offenders, meta,
+                    validation=None, coverage=None) -> list:
     os.makedirs(out_dir, exist_ok=True)
     files = {
         "hotspots.json": _records(hotspots),
@@ -14,6 +18,10 @@ def write_artifacts(out_dir, hotspots, timeseries, kpis, offenders, meta) -> lis
         "city_kpis.json": kpis,
         "meta.json": meta,
     }
+    if validation is not None:
+        files["validation.json"] = validation
+    if coverage is not None:
+        files["coverage.json"] = coverage
     written = []
     for name, payload in files.items():
         path = os.path.join(out_dir, name)

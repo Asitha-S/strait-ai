@@ -1,6 +1,9 @@
 import json
+
 import pandas as pd
+
 from pipeline import config
+
 
 def parse_subtypes(raw) -> list:
     if not isinstance(raw, str) or not raw.strip():

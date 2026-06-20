@@ -1,5 +1,6 @@
 import pandas as pd
 
+
 def hotspot_timeseries(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
     d["day_type"] = d["is_weekend"].map({True: "weekend", False: "weekday"})
@@ -11,6 +12,9 @@ def hotspot_timeseries(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 def city_kpis(df: pd.DataFrame, hotspots: pd.DataFrame) -> dict:
+    if df.empty:
+        return {"total_violations": 0, "n_critical_hotspots": 0, "peak_hour": None,
+                "date_start": None, "date_end": None, "vehicle_mix": {}}
     by_hour = df.groupby("hour")["incident_impact"].sum()
     dates = pd.to_datetime(pd.Series(list(df["date"])))
     return {

@@ -1,7 +1,20 @@
 import os
+
 import numpy as np
 import pandas as pd
-from pipeline.forecast import build_weekly_panel, WEEKLY_FEATURES, train_predict, dow_profile, forecast_daily
+import pytest
+
+from pipeline import config as _cfg
+from pipeline.forecast import (
+    WEEKLY_FEATURES,
+    anomaly,
+    build_weekly_panel,
+    dow_profile,
+    forecast_daily,
+    forecast_fields,
+    train_predict,
+)
+
 
 def _df(n_weeks=14, seed=0):
     rng = np.random.default_rng(seed)
@@ -47,6 +60,26 @@ def test_features_do_not_read_current_week():
                     .sort_values("cell_id").set_index("cell_id")[WEEKLY_FEATURES])
     pd.testing.assert_frame_equal(base_target, after_target)
 
+def test_roll3_week_does_not_leak_across_cells():
+    # The FIRST week of each cell has no prior history, so prev_week, roll3_week
+    # and trend must all be 0 for it. A flat rolling() over the concatenated
+    # index would bleed the alphabetically-preceding cell's tail into the next
+    # cell's opening weeks. Cell "a" (high impact) sorts before "b" (low impact);
+    # if b's first-week roll3_week is non-zero, a's tail leaked in.
+    days = pd.date_range("2024-01-01", periods=5 * 7, freq="D")  # 5 weeks
+    rows = []
+    for d in days:
+        rows.append({"cell_id": "a", "date": d.date(), "peak_factor": 1.5,
+                     "is_named_junction": True, "incident_impact": 10.0})
+        rows.append({"cell_id": "b", "date": d.date(), "peak_factor": 0.6,
+                     "is_named_junction": False, "incident_impact": 1.0})
+    panel = (build_weekly_panel(pd.DataFrame(rows))
+             .sort_values(["cell_id", "week"]).reset_index(drop=True))
+    first_b = panel[panel["cell_id"] == "b"].iloc[0]
+    assert first_b["prev_week"] == 0.0
+    assert first_b["roll3_week"] == 0.0, "cell b's first week must carry no rolling history"
+    assert first_b["trend"] == 0.0
+
 def test_train_predict_returns_fields_and_metrics():
     fields, metrics = train_predict(build_weekly_panel(_df(seed=1)))
     assert set(fields.index) == {"a", "b"}
@@ -71,6 +104,40 @@ def test_persists_model_when_not_fallback(tmp_path):
         blob = __import__("joblib").load(out)
         assert blob["features"] == WEEKLY_FEATURES
 
+def _learnable_df(n_weeks=30, sigma=2.0, seed=7):
+    # 4 cells at distinct, stable levels with per-day noise. base_rate (a denoised
+    # mean of past weeks) ranks cells better than the single-week persistence
+    # baseline, so the model clears the quality gate (NO fallback) — this is the
+    # only fixture that exercises CV / final-fit / rank-norm / expm1 / persistence.
+    rng = np.random.default_rng(seed)
+    days = pd.date_range("2024-01-01", periods=n_weeks * 7, freq="D")
+    rows = []
+    for d in days:
+        for cell, lvl in {"a": 10.0, "b": 8.0, "c": 6.0, "d": 4.0}.items():
+            rows.append({"cell_id": cell, "date": d.date(),
+                         "peak_factor": 1.5 if d.dayofweek < 5 else 0.6,
+                         "is_named_junction": cell in ("a", "b"),
+                         "incident_impact": max(0.0, lvl + rng.normal(0, sigma))})
+    return pd.DataFrame(rows)
+
+def test_non_fallback_exercises_full_training_path(tmp_path):
+    import warnings
+
+    import joblib
+    out = str(tmp_path / "risk_model.joblib")
+    with warnings.catch_warnings():
+        # benign scipy warning on folds whose predictions happen to be constant
+        warnings.filterwarnings("ignore", message=".*input array is constant.*")
+        fields, metrics = train_predict(build_weekly_panel(_learnable_df()), model_out=out)
+    assert metrics["fallback"] is False, f"expected a trained model, got: {metrics['fallback_reason']}"
+    assert metrics["auc"] >= _cfg.RISK_MIN_AUC                       # cleared the AUC floor
+    assert metrics["spearman"] > metrics["baseline_spearman"]        # beat persistence
+    assert ((fields["risk_next_week"] >= 0) & (fields["risk_next_week"] <= 1)).all()
+    assert abs(float(fields["risk_next_week"].max()) - 1.0) < 1e-9   # rank-normalised to [0,1]
+    assert float(fields["weekly_forecast"].max()) > 0.0              # expm1 produced real forecasts
+    assert os.path.exists(out)                                       # final model persisted
+    assert joblib.load(out)["features"] == WEEKLY_FEATURES
+
 def test_dow_profile_sums_to_one():
     prof = dow_profile(_df())
     for v in prof["dow_profile"]:
@@ -86,7 +153,6 @@ def test_forecast_daily_decomposes_weekly():
         assert abs(sum(daily[cell]) - wf[cell]) < 1e-6
         assert len(daily[cell]) == 7
 
-from pipeline.forecast import anomaly
 
 def _spiking_df():
     days = pd.date_range("2024-01-01", periods=13 * 7, freq="D")
@@ -107,7 +173,6 @@ def test_anomaly_fires_on_spike_not_flat():
     assert bool(a.loc["spike", "anomaly_flag"]) is True
     assert bool(a.loc["flat", "anomaly_flag"]) is False
 
-from pipeline.forecast import forecast_fields
 
 def test_forecast_fields_one_row_per_cell():
     fields, metrics = forecast_fields(_df(seed=3))
@@ -136,12 +201,10 @@ def test_forecast_fields_thin_cell_has_no_nulls():
     assert not row["anomaly_flag"]
     assert fields.notna().all().all()  # no nulls anywhere in the artifact frame
 
-import pytest
-from pipeline import config as _cfg
 
 @pytest.mark.skipif(not os.path.exists(_cfg.RAW_CSV), reason="raw CSV not present")
 def test_real_csv_beats_persistence_and_clears_floor():
-    from pipeline import load, enrich, hotspots
+    from pipeline import enrich, hotspots, load
     df = hotspots.assign_cells(enrich.enrich(load.load_violations(_cfg.RAW_CSV)))
     panel = build_weekly_panel(df)
     _, m = train_predict(panel)

@@ -1,6 +1,21 @@
-import os
 import datetime as dt
-from pipeline import config, load, enrich, hotspots, timeseries, offenders, forecast, priority, export
+import os
+
+from pipeline import (
+    config,
+    coverage,
+    enrich,
+    export,
+    forecast,
+    gap,
+    hotspots,
+    load,
+    offenders,
+    priority,
+    timeseries,
+    validation,
+)
+
 
 def main():
     df = load.load_violations(config.RAW_CSV)
@@ -13,16 +28,29 @@ def main():
     model_out = os.path.join(config.ROOT, "models", "risk_model.joblib")
     fields, metrics = forecast.forecast_fields(df, model_out=model_out)
     hot = hot.merge(fields, on="cell_id", how="left")
-    risk = dict(zip(fields["cell_id"], fields["risk_next_week"]))
+    risk = dict(zip(fields["cell_id"], fields["risk_next_week"], strict=False))
     hot = priority.priority_score(hot, risk)
+    hot = gap.enforcement_gap(hot)
+    panel = forecast.build_weekly_panel(df)
+    val = validation.build_validation(df, panel, metrics)
+    cov = coverage.coverage_curve(hot)
+    div = gap.rank_divergence(hot)
     meta = {"generated_at": dt.datetime.now().isoformat(timespec="seconds"),
             "rows": int(len(df)), "n_hotspots": int(len(hot)),
-            "model": metrics, "weights": config.PRIORITY_WEIGHTS}
-    paths = export.write_artifacts(config.ARTIFACTS_DIR, hot, ts, kpis, off, meta)
+            "model": metrics, "weights": config.PRIORITY_WEIGHTS,
+            "gap_rank_correlation": div["gap_rank_correlation"],
+            "gap_divergence_ok": div["gap_divergence_ok"],
+            "validation": {
+                "predictive_auc": metrics["auc"],
+                "rank_stability": val["stability"]["mean_week_over_week_spearman"],
+                "peaks_at_commute": val["temporal"]["peaks_at_commute"]}}
+    paths = export.write_artifacts(config.ARTIFACTS_DIR, hot, ts, kpis, off, meta,
+                                   validation=val, coverage=cov)
     print(f"rows={len(df)} hotspots={len(hot)} critical={int(hot['is_critical'].sum())} "
-          f"peak_hour={kpis['peak_hour']} auc={metrics['auc']} "
-          f"baseline_auc={metrics['baseline_auc']} fallback={metrics['fallback']}")
-    print("wrote:", *[p.split('/')[-1] for p in paths])
+          f"peak_hour={kpis['peak_hour']} auc={metrics['auc']} fallback={metrics['fallback']} "
+          f"gap_corr={div['gap_rank_correlation']} "
+          f"cover@{cov['headline']['k']}={round(cov['headline']['coverage'], 3)}")
+    print("wrote:", *[p.split(os.sep)[-1] for p in paths])
 
 if __name__ == "__main__":
     main()
