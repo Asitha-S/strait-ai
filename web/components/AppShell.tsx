@@ -1,5 +1,6 @@
 import type { AppData } from "@/lib/types";
 import KpiStrip from "@/components/panels/KpiStrip";
+import Scorecard from "@/components/panels/Scorecard";
 import MapView from "@/components/map/MapView";
 import LayerSwitcher from "@/components/map/LayerSwitcher";
 
@@ -42,7 +43,7 @@ export default function AppShell({ data }: AppShellProps) {
           aria-label="Detail panels"
           className="flex w-[380px] shrink-0 flex-col gap-4 overflow-y-auto"
         >
-          <div className="flex min-h-[160px] flex-col rounded-lg border border-slate-4 bg-slate-1" />
+          <Scorecard hotspots={data.hotspots} meta={data.meta} />
           <div className="flex min-h-[160px] flex-col rounded-lg border border-slate-4 bg-slate-1" />
           <div className="flex min-h-[160px] flex-col rounded-lg border border-slate-4 bg-slate-1" />
         </aside>
