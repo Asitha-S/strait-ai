@@ -33,3 +33,7 @@ models/
 
 # Subagent-driven-development scratch
 .superpowers/
+
+# Impeccable tooling (skill installed globally in ~/.claude; per-harness copies + runtime)
+.github/skills/
+.impeccable/
