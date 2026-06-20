@@ -22,18 +22,27 @@ def test_panel_columns_and_label():
         assert col in panel.columns, col
     assert panel["next_week_impact"].notna().all()
 
-def test_features_are_leakage_free():
-    # Mutating the FINAL week's impact must not change any feature on earlier rows;
-    # it may only change the label of the second-to-last week.
+def test_features_do_not_read_current_week():
+    # Leakage-free features at week t must depend only on weeks < t. Bumping a
+    # MIDDLE week's impact may legitimately change that week's own label
+    # (next_week_impact, computed from week t) and the following week's
+    # features (which look back at week t), but it must NOT change that same
+    # week's own feature row — a feature reading the current week (e.g. a
+    # missing .shift(1)) would leak here even though the weaker "mutate the
+    # last week" test cannot detect it.
     df = _df()
     base = build_weekly_panel(df).sort_values(["cell_id", "week"]).reset_index(drop=True)
+    target_week = pd.to_datetime("2024-01-01") + pd.Timedelta(weeks=6)
+    assert target_week in base["week"].values, "target week must be a middle week present in the panel"
+
     bumped = df.copy()
-    last_week_mask = pd.to_datetime(bumped["date"]) >= pd.Timestamp("2024-01-01") + pd.Timedelta(weeks=13)
-    bumped.loc[last_week_mask, "incident_impact"] += 1000.0
+    dt = pd.to_datetime(bumped["date"])
+    week_key = (dt - pd.to_timedelta(dt.dt.dayofweek, unit="D")).dt.normalize()
+    bumped.loc[week_key == target_week, "incident_impact"] += 1000.0
     after = build_weekly_panel(bumped).sort_values(["cell_id", "week"]).reset_index(drop=True)
-    # align on all rows except the very last week per cell
-    early = base["week"] < base["week"].max()
-    pd.testing.assert_frame_equal(
-        base.loc[early, WEEKLY_FEATURES].reset_index(drop=True),
-        after.loc[early.values, WEEKLY_FEATURES].reset_index(drop=True),
-    )
+
+    base_target = (base[base["week"] == target_week]
+                   .sort_values("cell_id").set_index("cell_id")[WEEKLY_FEATURES])
+    after_target = (after[after["week"] == target_week]
+                    .sort_values("cell_id").set_index("cell_id")[WEEKLY_FEATURES])
+    pd.testing.assert_frame_equal(base_target, after_target)
