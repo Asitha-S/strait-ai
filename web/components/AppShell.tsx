@@ -6,6 +6,7 @@ import CoveragePanel from "@/components/panels/CoveragePanel";
 import IntegrityBadge from "@/components/panels/IntegrityBadge";
 import MapView from "@/components/map/MapView";
 import LayerSwitcher from "@/components/map/LayerSwitcher";
+import GuidedTour from "@/components/tour/GuidedTour";
 
 export interface AppShellProps {
   data: AppData;
@@ -40,6 +41,7 @@ export default function AppShell({ data }: AppShellProps) {
         >
           <MapView hotspots={data.hotspots} />
           <LayerSwitcher />
+          <GuidedTour />
         </main>
 
         <aside
