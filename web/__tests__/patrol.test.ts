@@ -3,20 +3,24 @@ import { topKCells, coverageAtK, headlineFor } from '../lib/patrol';
 import type { Hotspot, Coverage } from '../lib/types';
 
 describe('patrol', () => {
-  const cells = [
-    { cell_id: 'a', priority: 0.9, cis_raw: 10 },
-    { cell_id: 'b', priority: 0.5, cis_raw: 6 },
-    { cell_id: 'c', priority: 0.1, cis_raw: 2 },
-  ] as any as Hotspot[];
+  const cells: Hotspot[] = (
+    [
+      { cell_id: 'a', priority: 0.9, cis_raw: 10 },
+      { cell_id: 'b', priority: 0.5, cis_raw: 6 },
+      { cell_id: 'c', priority: 0.1, cis_raw: 2 },
+    ] satisfies Partial<Hotspot>[]
+  ) as Hotspot[];
 
-  const curve = {
-    curve: [
-      { k: 1, coverage: 0.3 },
-      { k: 2, coverage: 0.55 },
-      { k: 3, coverage: 0.7 },
-    ],
-    total_impact: 18,
-  } as any as Coverage;
+  const curve: Coverage = (
+    {
+      curve: [
+        { k: 1, coverage: 0.3 },
+        { k: 2, coverage: 0.55 },
+        { k: 3, coverage: 0.7 },
+      ],
+      total_impact: 18,
+    } satisfies Partial<Coverage>
+  ) as Coverage;
 
   describe('topKCells', () => {
     it('should rank by priority descending and return top k', () => {

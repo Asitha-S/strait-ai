@@ -13,7 +13,6 @@ import { STEPS } from "./steps";
 export default function GuidedTour() {
   const tourStep = useStore((s) => s.tourStep);
   const setTourStep = useStore((s) => s.setTourStep);
-  const store = useStore();
 
   if (tourStep === null) {
     return (
@@ -21,7 +20,7 @@ export default function GuidedTour() {
         type="button"
         onClick={() => {
           setTourStep(0);
-          STEPS[0].apply(store);
+          STEPS[0].apply(useStore.getState());
         }}
         className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-md border border-slate-4 bg-slate-1/95 px-4 py-2 text-sm font-medium text-text-primary shadow-[0_4px_16px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors duration-100 ease-in-out hover:bg-slate-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
       >
@@ -36,12 +35,12 @@ export default function GuidedTour() {
 
   function goTo(index: number) {
     setTourStep(index);
-    STEPS[index].apply(store);
+    STEPS[index].apply(useStore.getState());
   }
 
   return (
     <div
-      role="dialog"
+      role="region"
       aria-label="Guided tour"
       className="absolute bottom-4 left-1/2 z-10 flex w-[420px] -translate-x-1/2 flex-col gap-3 rounded-lg border border-slate-4 bg-slate-1/95 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm"
     >

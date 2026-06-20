@@ -1,13 +1,12 @@
 "use client";
 
 import { useId } from "react";
-import type { Coverage, Hotspot } from "../../lib/types";
+import type { Coverage } from "../../lib/types";
 import { coverageAtK } from "../../lib/patrol";
 import { useStore } from "../../lib/store";
 
 export interface CoveragePanelProps {
   coverage: Coverage;
-  hotspots: Hotspot[];
 }
 
 const CHART_WIDTH = 280;
@@ -45,13 +44,9 @@ function buildCurvePaths(
   return { line, area };
 }
 
-// `hotspots` isn't read directly here — the map highlight (top-K cells) is
-// driven by MapView reading `whatIfK` from the store and calling
-// `topKCells` itself, so the highlight always reflects live K without this
-// panel re-deriving anything. The prop is kept on the contract so callers
-// that want this panel to "own" the highlighted set (e.g. tests asserting
-// prop shape) have it, and so future affordances (hover-to-preview) have
-// the data on hand without a prop change.
+// The map highlight (top-K cells) is driven by MapView reading `whatIfK`
+// from the store and calling `topKCells` itself, so this panel doesn't need
+// `hotspots` to keep the highlight in sync with live K.
 export default function CoveragePanel({ coverage }: CoveragePanelProps) {
   const sliderId = useId();
   const whatIfK = useStore((s) => s.whatIfK);

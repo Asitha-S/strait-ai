@@ -98,7 +98,7 @@ export default function ValidationPanel({ validation, meta }: ValidationPanelPro
         </div>
         <AucBar label="Model" value={auc} max={aucMax} tone="model" />
         <AucBar label="Baseline" value={baseline_auc} max={aucMax} tone="baseline" />
-        <span className="text-[11px] leading-snug text-text-muted">
+        <span className="text-[11px] leading-snug text-text-secondary">
           AUC vs. a persistence (last-period) baseline, on held-out weeks.
         </span>
       </div>
@@ -141,7 +141,7 @@ export default function ValidationPanel({ validation, meta }: ValidationPanelPro
               : "—"}
           </span>
         </div>
-        <span className="text-[11px] leading-snug text-text-muted">
+        <span className="text-[11px] leading-snug text-text-secondary">
           Averaged across {validation.stability.n_week_pairs} week pairs &mdash; chronic
           hotspots stay hot.
         </span>

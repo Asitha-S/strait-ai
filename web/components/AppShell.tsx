@@ -50,7 +50,7 @@ export default function AppShell({ data }: AppShellProps) {
         >
           <Scorecard hotspots={data.hotspots} meta={data.meta} />
           <ValidationPanel validation={data.validation} meta={data.meta} />
-          <CoveragePanel coverage={data.coverage} hotspots={data.hotspots} />
+          <CoveragePanel coverage={data.coverage} />
           <IntegrityBadge meta={data.meta} />
         </aside>
       </div>
