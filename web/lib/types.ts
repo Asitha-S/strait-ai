@@ -1,0 +1,37 @@
+export interface Hotspot {
+  cell_id: string; lat: number; lng: number; volume: number;
+  cis_raw: number; cis_100: number; is_critical: boolean; priority: number;
+  peak_share: number; junction_share: number; heavy_share: number; repeat_share: number;
+  top_subtypes: string[];
+  risk_next_week: number; weekly_forecast: number;
+  dow_profile: number[]; forecast_daily: number[];
+  anomaly_flag: boolean; anomaly_score: number;
+  enforcement_count: number; enforcement_gap: number; gap_tier: "under" | "served" | "over";
+}
+export interface Meta {
+  generated_at: string; rows: number; n_hotspots: number;
+  model: { auc: number; spearman: number; precision_at_20: number;
+           baseline_auc: number; baseline_spearman: number; baseline_precision_at_20: number;
+           fallback: boolean };
+  weights: Record<string, number>;
+  gap_rank_correlation: number | null; gap_divergence_ok: boolean;
+  validation: { predictive_auc: number; rank_stability: number | null; peaks_at_commute: boolean };
+}
+export interface Validation {
+  predictive: { auc: number; spearman: number; precision_at_20: number;
+                baseline_auc: number; baseline_spearman: number; baseline_precision_at_20: number; fallback: boolean };
+  temporal: { hour_curve: number[]; peak_hour: number; peaks_at_commute: boolean };
+  stability: { mean_week_over_week_spearman: number | null; n_week_pairs: number };
+}
+export interface Coverage {
+  curve: { k: number; coverage: number }[]; total_impact: number; n_cells: number;
+  curve_max_k: number; curve_max_coverage: number; curve_truncated: boolean;
+  headline: { k: number; coverage: number; target: number; k_for_target: number };
+}
+export interface CityKpis {
+  total_violations: number; n_critical_hotspots: number; peak_hour: number;
+  date_start: string; date_end: string; vehicle_mix: Record<string, number>;
+}
+export interface TimeseriesRow { cell_id: string; hour: number; day_type: "weekday" | "weekend"; count: number; impact: number; }
+export interface Offender { vehicle_number: string; violations: number; n_hotspots: number; vehicle_type: string; lat: number; lng: number; }
+export interface AppData { hotspots: Hotspot[]; meta: Meta; validation: Validation; coverage: Coverage; kpis: CityKpis; timeseries: TimeseriesRow[]; offenders: Offender[]; }

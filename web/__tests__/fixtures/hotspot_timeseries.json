@@ -1,0 +1,5 @@
+[
+  { "cell_id": "12.803_77.704", "hour": 5, "day_type": "weekday", "count": 1, "impact": 2.4 },
+  { "cell_id": "12.981_77.598", "hour": 9, "day_type": "weekday", "count": 5, "impact": 10.1 },
+  { "cell_id": "13.071_77.588", "hour": 18, "day_type": "weekend", "count": 2, "impact": 3.3 }
+]

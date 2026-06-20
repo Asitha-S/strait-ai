@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-06-20T22:10:55",
+  "rows": 248371,
+  "n_hotspots": 3,
+  "model": {
+    "auc": 0.8219,
+    "spearman": 0.5514,
+    "precision_at_20": 0.5887,
+    "baseline_auc": 0.7724,
+    "baseline_spearman": 0.465,
+    "baseline_precision_at_20": 0.5378,
+    "fallback": false
+  },
+  "weights": { "cis": 0.4, "repeat": 0.2, "criticality": 0.2, "risk": 0.2 },
+  "gap_rank_correlation": 0.9139754287008014,
+  "gap_divergence_ok": false,
+  "validation": { "predictive_auc": 0.8219, "rank_stability": 0.5374, "peaks_at_commute": true }
+}

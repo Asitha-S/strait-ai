@@ -1,0 +1,4 @@
+[
+  { "vehicle_number": "FKN00GL4424", "violations": 47, "n_hotspots": 4, "vehicle_type": "SCOOTER", "lat": 13.071, "lng": 77.588 },
+  { "vehicle_number": "KA01AB1234", "violations": 30, "n_hotspots": 2, "vehicle_type": "CAR", "lat": 12.981, "lng": 77.598 }
+]

@@ -1,0 +1,13 @@
+{
+  "curve": [
+    { "k": 1, "coverage": 0.0023 },
+    { "k": 2, "coverage": 0.004 },
+    { "k": 3, "coverage": 0.0053 }
+  ],
+  "total_impact": 12345.6,
+  "n_cells": 3,
+  "curve_max_k": 3,
+  "curve_max_coverage": 0.0053,
+  "curve_truncated": false,
+  "headline": { "k": 20, "coverage": 0.3, "target": 0.5, "k_for_target": 80 }
+}
