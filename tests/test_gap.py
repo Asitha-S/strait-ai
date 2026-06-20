@@ -41,3 +41,34 @@ def test_rank_divergence_degenerate_single_row_returns_none():
     d = rank_divergence(single)
     assert d["gap_rank_correlation"] is None
     assert d["gap_divergence_ok"] is False
+
+
+import os
+import pytest
+from pipeline import config as _cfg
+
+
+@pytest.mark.skipif(not os.path.exists(_cfg.RAW_CSV), reason="raw CSV not present")
+def test_real_csv_gap_fields_complete_and_divergence_recorded_honestly():
+    # The dataset is a pure enforcement log: both gap axes (severity-weighted
+    # impact and raw enforcement count) are derived from the SAME tickets, so the
+    # ranks may not diverge enough to clear GAP_MAX_RANK_CORR. This guard does NOT
+    # assert they diverge — true "high-congestion, low-enforcement" blind spots are
+    # unprovable from enforcement-only data (selection bias; see the winning-angles
+    # spec's demo-safe fallback). It asserts the pipeline produces COMPLETE, HONEST
+    # gap fields end-to-end: both tiers populate and the divergence verdict is
+    # recorded with real JSON-native types whatever its value.
+    from pipeline import load, enrich, hotspots, forecast, priority, gap
+    df = hotspots.assign_cells(enrich.enrich(load.load_violations(_cfg.RAW_CSV)))
+    hot = hotspots.aggregate_hotspots(df)
+    fields, metrics = forecast.forecast_fields(df)
+    hot = hot.merge(fields, on="cell_id", how="left")
+    hot = priority.priority_score(hot, dict(zip(fields["cell_id"], fields["risk_next_week"])))
+    hot = gap.enforcement_gap(hot)
+    for col in ("enforcement_count", "enforcement_gap", "gap_tier"):
+        assert col in hot.columns, col
+    assert {"under", "over"} <= set(hot["gap_tier"]), "gap should still rank divergent cells"
+    div = gap.rank_divergence(hot)
+    assert isinstance(div["gap_rank_correlation"], float)
+    assert -1.0 <= div["gap_rank_correlation"] <= 1.0
+    assert isinstance(div["gap_divergence_ok"], bool)
