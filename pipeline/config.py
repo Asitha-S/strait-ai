@@ -60,6 +60,14 @@ RISK_MIN_WEEKS = 8        # need >= this many distinct weeks to train at all
 ANOMALY_Z = 1.5           # z-score above a cell's expanding baseline to flag "heating up"
 ANOMALY_MIN_WEEKS = 4     # need >= this much history before an anomaly can fire
 
+# Model hyperparameters + cross-validation protocol (tunable in one place)
+RISK_MIN_PANEL_ROWS = 30  # need >= this many panel rows to train at all (else fallback)
+HGBR_MAX_ITER = 300
+HGBR_LEARNING_RATE = 0.06
+CV_N_SPLITS = 4
+PRECISION_AT_K_FRAC = 0.2  # top fraction for precision@k (reported as precision_at_20)
+TOPQ_AUC_QUANTILE = 0.75   # "top quartile" label cutoff for the AUC metric
+
 # --- Enforcement gap (blind-spots insight) ---
 # enforcement_gap = pct_rank(cis_raw) - pct_rank(enforcement_count).
 # |gap| >= threshold => "under" (high impact, low enforcement) / "over"; else "served".

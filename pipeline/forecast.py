@@ -48,9 +48,11 @@ def build_weekly_panel(df: pd.DataFrame) -> pd.DataFrame:
     return wk.drop(columns=["peak_impact"])
 
 def _make_reg():
-    return HistGradientBoostingRegressor(max_iter=300, learning_rate=0.06, random_state=0)
+    return HistGradientBoostingRegressor(max_iter=config.HGBR_MAX_ITER,
+                                         learning_rate=config.HGBR_LEARNING_RATE,
+                                         random_state=0)
 
-def _precision_at_k(y_true, y_pred, frac=0.2):
+def _precision_at_k(y_true, y_pred, frac=config.PRECISION_AT_K_FRAC):
     n = len(y_true)
     k = max(1, int(round(n * frac)))
     top = set(np.argsort(-np.asarray(y_pred))[:k].tolist())
@@ -59,7 +61,7 @@ def _precision_at_k(y_true, y_pred, frac=0.2):
 
 def _topq_auc(y_true, y_pred):
     yt = np.asarray(y_true, dtype=float)
-    thr = np.quantile(yt, 0.75)
+    thr = np.quantile(yt, config.TOPQ_AUC_QUANTILE)
     label = (yt >= thr).astype(int)
     if len(set(label.tolist())) < 2:
         return None
@@ -83,14 +85,14 @@ def train_predict(panel: pd.DataFrame, model_out: str | None = None):
             m.update(extra)
         return _empty_fields(cells), m
     n_weeks = panel["week"].nunique() if len(panel) else 0
-    if len(panel) < 30 or n_weeks < config.RISK_MIN_WEEKS:
+    if len(panel) < config.RISK_MIN_PANEL_ROWS or n_weeks < config.RISK_MIN_WEEKS:
         return fb("insufficient_data")
     p = panel.sort_values("week").reset_index(drop=True)
     X = p[WEEKLY_FEATURES]
     y = np.log1p(p["next_week_impact"].clip(lower=0).to_numpy())
     uw = np.sort(p["week"].unique())
     spear, prec, aucs, bspear, bprec, baucs = [], [], [], [], [], []
-    for tr_i, te_i in TimeSeriesSplit(n_splits=4).split(uw):
+    for tr_i, te_i in TimeSeriesSplit(n_splits=config.CV_N_SPLITS).split(uw):
         train_weeks, test_weeks = set(uw[tr_i]), set(uw[te_i])
         trm = p["week"].isin(train_weeks).to_numpy()
         tem = p["week"].isin(test_weeks).to_numpy()

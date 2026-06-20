@@ -28,3 +28,14 @@ def test_insight_artifact_constants_present_and_sane():
     assert config.COVERAGE_MAX_K >= 10
     assert config.COVERAGE_HEADLINE_K >= 1
     assert 0.0 < config.COVERAGE_HEADLINE_TARGET < 1.0
+
+def test_model_hyperparameter_constants_present_and_sane():
+    assert config.RISK_MIN_PANEL_ROWS >= 10
+    assert config.HGBR_MAX_ITER >= 1
+    assert 0.0 < config.HGBR_LEARNING_RATE < 1.0
+    assert config.CV_N_SPLITS >= 2
+    assert 0.0 < config.PRECISION_AT_K_FRAC < 1.0
+    assert 0.0 < config.TOPQ_AUC_QUANTILE < 1.0
+
+def test_excluded_validation_statuses_present():
+    assert {"rejected", "duplicate"} <= config.EXCLUDED_VALIDATION_STATUSES
