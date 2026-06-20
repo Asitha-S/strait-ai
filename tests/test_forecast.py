@@ -47,6 +47,26 @@ def test_features_do_not_read_current_week():
                     .sort_values("cell_id").set_index("cell_id")[WEEKLY_FEATURES])
     pd.testing.assert_frame_equal(base_target, after_target)
 
+def test_roll3_week_does_not_leak_across_cells():
+    # The FIRST week of each cell has no prior history, so prev_week, roll3_week
+    # and trend must all be 0 for it. A flat rolling() over the concatenated
+    # index would bleed the alphabetically-preceding cell's tail into the next
+    # cell's opening weeks. Cell "a" (high impact) sorts before "b" (low impact);
+    # if b's first-week roll3_week is non-zero, a's tail leaked in.
+    days = pd.date_range("2024-01-01", periods=5 * 7, freq="D")  # 5 weeks
+    rows = []
+    for d in days:
+        rows.append({"cell_id": "a", "date": d.date(), "peak_factor": 1.5,
+                     "is_named_junction": True, "incident_impact": 10.0})
+        rows.append({"cell_id": "b", "date": d.date(), "peak_factor": 0.6,
+                     "is_named_junction": False, "incident_impact": 1.0})
+    panel = (build_weekly_panel(pd.DataFrame(rows))
+             .sort_values(["cell_id", "week"]).reset_index(drop=True))
+    first_b = panel[panel["cell_id"] == "b"].iloc[0]
+    assert first_b["prev_week"] == 0.0
+    assert first_b["roll3_week"] == 0.0, "cell b's first week must carry no rolling history"
+    assert first_b["trend"] == 0.0
+
 def test_train_predict_returns_fields_and_metrics():
     fields, metrics = train_predict(build_weekly_panel(_df(seed=1)))
     assert set(fields.index) == {"a", "b"}

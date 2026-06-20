@@ -28,7 +28,7 @@ def build_weekly_panel(df: pd.DataFrame) -> pd.DataFrame:
           .sort_values(["cell_id", "week"]).reset_index(drop=True))
     g = wk.groupby("cell_id")["impact"]
     wk["prev_week"] = g.shift(1).fillna(0.0)
-    wk["roll3_week"] = (g.shift(1).rolling(3, min_periods=1).mean()
+    wk["roll3_week"] = (g.apply(lambda s: s.shift(1).rolling(3, min_periods=1).mean())
                         .reset_index(level=0, drop=True).fillna(0.0))
     wk["base_rate"] = (g.apply(lambda s: s.shift(1).expanding().mean())
                        .reset_index(level=0, drop=True).fillna(0.0))
