@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { useStore } from "../lib/store";
 import AppShell from "../components/shell/AppShell";
 import type { AppData } from "../lib/types";
