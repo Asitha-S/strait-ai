@@ -33,7 +33,7 @@ export default function WorklistRow({ hotspot, rank }: WorklistRowProps) {
     >
       {/* Rank: a quiet ordinal, not a hero number. */}
       <span
-        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-muted tabular-nums"
+        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-secondary tabular-nums"
         aria-hidden
       >
         #{rank}
@@ -107,11 +107,11 @@ export default function WorklistRow({ hotspot, rank }: WorklistRowProps) {
             {Math.round(hotspot.cis_100)}
           </span>
         </div>
-        <span className="text-[11px] text-text-muted">impact</span>
+        <span className="text-[11px] text-text-secondary">impact</span>
         <span className="mt-0.5 font-mono text-xs text-text-secondary tabular-nums">
           {hotspot.volume.toLocaleString("en-US")}
         </span>
-        <span className="text-[11px] text-text-muted">tickets</span>
+        <span className="text-[11px] text-text-secondary">tickets</span>
       </div>
     </button>
   );

@@ -59,7 +59,7 @@ function StopRow({ cell, stop }: { cell: Hotspot; stop: number }) {
     >
       {/* Stop ordinal — a quiet route position, not a hero number. */}
       <span
-        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-muted tabular-nums"
+        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-secondary tabular-nums"
         aria-hidden
       >
         {stop}
@@ -87,7 +87,7 @@ function StopRow({ cell, stop }: { cell: Hotspot; stop: number }) {
         >
           {Math.round(cell.cis_100)}
         </span>
-        <span className="text-[11px] text-text-muted">impact</span>
+        <span className="text-[11px] text-text-secondary">impact</span>
       </div>
     </button>
   );
@@ -100,7 +100,8 @@ function EmptyState() {
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
       <p className="text-sm font-medium text-text-primary">Nothing to patrol in this scope</p>
       <p className="text-xs text-text-secondary">
-        No hotspots match the active station filter. Widen the station to build a plan.
+        No hotspots match the current filters — widen the station or clear the
+        Critical / Repeat filters to build a plan.
       </p>
       <button
         type="button"
@@ -217,7 +218,7 @@ export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
             className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-3 accent-accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
             aria-valuetext={`${planK} patrols, ${pct} percent of citywide congestion impact`}
           />
-          <div className="flex justify-between text-[11px] text-text-muted">
+          <div className="flex justify-between text-[11px] text-text-secondary">
             <span>1</span>
             <span>{sliderMax}</span>
           </div>

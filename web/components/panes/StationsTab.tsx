@@ -55,7 +55,7 @@ function StationRow({ station, rank, maxImpact }: StationRowProps) {
     >
       {/* Rank: a quiet ordinal, not a hero number. */}
       <span
-        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-muted tabular-nums"
+        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-secondary tabular-nums"
         aria-hidden
       >
         #{rank}
@@ -111,7 +111,7 @@ function StationRow({ station, rank, maxImpact }: StationRowProps) {
         <span className="font-mono text-base leading-none text-text-primary tabular-nums">
           {Math.round(station.total_impact)}
         </span>
-        <span className="text-[11px] text-text-muted">impact</span>
+        <span className="text-[11px] text-text-secondary">impact</span>
       </div>
     </button>
   );

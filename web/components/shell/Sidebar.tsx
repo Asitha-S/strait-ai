@@ -55,6 +55,26 @@ export default function Sidebar({ data }: SidebarProps) {
 
   const stations = [...data.stations].sort((a, b) => a.name.localeCompare(b.name));
 
+  // Roving-tabindex keyboard nav for the map-layers radiogroup (ARIA-APG radio
+  // pattern): the group is one tab stop, and arrow keys move selection to the
+  // adjacent radio, check it, and focus it — so a keyboard-only operator can
+  // switch map layers without a mouse.
+  function onLayerKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const current = LAYER_OPTIONS.findIndex((o) => o.value === activeLayer);
+    let next = current;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight")
+      next = (current + 1) % LAYER_OPTIONS.length;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft")
+      next = (current - 1 + LAYER_OPTIONS.length) % LAYER_OPTIONS.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = LAYER_OPTIONS.length - 1;
+    else return;
+    e.preventDefault();
+    const target = LAYER_OPTIONS[next];
+    setLayer(target.value);
+    document.getElementById(`layer-${target.value}`)?.focus();
+  }
+
   return (
     <nav
       role="complementary"
@@ -136,8 +156,11 @@ export default function Sidebar({ data }: SidebarProps) {
                 key={option.value}
                 type="button"
                 role="radio"
+                id={`layer-${option.value}`}
                 aria-checked={isActive}
+                tabIndex={isActive ? 0 : -1}
                 onClick={() => setLayer(option.value)}
+                onKeyDown={onLayerKeyDown}
                 className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors duration-100 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary ${
                   isActive
                     ? "bg-accent-primary/15 text-accent-primary"

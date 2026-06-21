@@ -144,7 +144,7 @@ function DayStrip({ values = [] }: { values?: number[] }) {
       </div>
       <div className="mt-1 flex gap-px">
         {DAYS.map((d) => (
-          <span key={d} className="flex-1 text-center text-[10px] text-text-muted">{d}</span>
+          <span key={d} className="flex-1 text-center text-[10px] text-text-secondary">{d}</span>
         ))}
       </div>
     </div>
@@ -289,7 +289,7 @@ export default function Dossier({ hotspots }: DossierProps) {
               </span>
               <span className="text-xs text-text-secondary">/100</span>
             </div>
-            <span className="self-center text-[10px] text-text-muted">score</span>
+            <span className="self-center text-[10px] text-text-secondary">score</span>
             <div className="flex items-baseline gap-1">
               <span className="font-mono text-xl tabular-nums text-text-primary">
                 {hotspot.volume.toLocaleString()}

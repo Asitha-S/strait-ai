@@ -38,7 +38,7 @@ function OffenderRow({ offender, rank }: OffenderRowProps) {
     <div className="flex w-full items-start gap-3 border-b border-slate-4 px-4 py-3 text-left">
       {/* Rank: a quiet ordinal, not a hero number. */}
       <span
-        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-muted tabular-nums"
+        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-secondary tabular-nums"
         aria-hidden
       >
         #{rank}
@@ -63,7 +63,7 @@ function OffenderRow({ offender, rank }: OffenderRowProps) {
         <span className="font-mono text-base leading-none text-text-primary tabular-nums">
           {offender.violations.toLocaleString("en-US")}
         </span>
-        <span className="text-[11px] text-text-muted">violations</span>
+        <span className="text-[11px] text-text-secondary">violations</span>
       </div>
     </div>
   );

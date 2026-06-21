@@ -29,6 +29,25 @@ export default function MiddlePane({ data }: MiddlePaneProps) {
   const setTab = useStore((s) => s.setTab);
   const planMode = useStore((s) => s.planMode);
 
+  // Roving-tabindex keyboard nav for the tablist (ARIA-APG, automatic
+  // activation): Left/Right (and Home/End) move selection to the adjacent tab
+  // and focus it, so a keyboard-only operator can drive the views without a
+  // mouse. The tab strip is one tab stop; Tab then moves into the panel.
+  function onTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const current = TABS.findIndex((t) => t.value === activeTab);
+    let next = current;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (current + 1) % TABS.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+      next = (current - 1 + TABS.length) % TABS.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = TABS.length - 1;
+    else return;
+    e.preventDefault();
+    const target = TABS[next];
+    setTab(target.value);
+    document.getElementById(`tab-${target.value}`)?.focus();
+  }
+
   if (planMode) {
     return (
       <section
@@ -62,6 +81,7 @@ export default function MiddlePane({ data }: MiddlePaneProps) {
               aria-controls={`panel-${tab.value}`}
               tabIndex={isActive ? 0 : -1}
               onClick={() => setTab(tab.value)}
+              onKeyDown={onTabKeyDown}
               className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors duration-100 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary ${
                 isActive
                   ? "border-accent-primary text-text-primary"
