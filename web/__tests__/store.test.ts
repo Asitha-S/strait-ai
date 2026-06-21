@@ -1,58 +1,34 @@
+import { describe, it, expect, beforeEach } from "vitest";
 import { useStore } from "../lib/store";
 
-describe("useStore", () => {
-  beforeEach(() => {
-    useStore.setState({
-      activeLayer: "burden",
-      selectedCellId: null,
-      whatIfK: 20,
-      tourStep: null,
-    });
+const initial = useStore.getState();
+beforeEach(() => useStore.setState(initial, true));
+
+describe("store", () => {
+  it("has operational defaults", () => {
+    const s = useStore.getState();
+    expect(s.activeTab).toBe("hotspots");
+    expect(s.stationFilter).toBeNull();
+    expect(s.sort).toBe("impact");
+    expect(s.activeLayer).toBe("impact");
+    expect(s.planMode).toBe(false);
+    expect(s.planK).toBe(20);
+    expect(s.selectedCellId).toBeNull();
   });
 
-  test("initial state", () => {
-    const state = useStore.getState();
-    expect(state.activeLayer).toBe("burden");
-    expect(state.selectedCellId).toBeNull();
-    expect(state.whatIfK).toBe(20);
-    expect(state.tourStep).toBeNull();
+  it("setStation also switches the active tab back to hotspots", () => {
+    useStore.getState().setTab("stations");
+    useStore.getState().setStation("Madiwala");
+    expect(useStore.getState().stationFilter).toBe("Madiwala");
+    expect(useStore.getState().activeTab).toBe("hotspots");
   });
 
-  test("setLayer updates activeLayer", () => {
-    useStore.getState().setLayer("risk");
-    expect(useStore.getState().activeLayer).toBe("risk");
-
-    useStore.getState().setLayer("criticality");
-    expect(useStore.getState().activeLayer).toBe("criticality");
-
-    useStore.getState().setLayer("confidence");
-    expect(useStore.getState().activeLayer).toBe("confidence");
-  });
-
-  test("selectCell updates selectedCellId", () => {
-    useStore.getState().selectCell("cell-123");
-    expect(useStore.getState().selectedCellId).toBe("cell-123");
-
+  it("enterPlan sets planMode true and selectCell clears on null", () => {
+    useStore.getState().enterPlan();
+    expect(useStore.getState().planMode).toBe(true);
+    useStore.getState().selectCell("a");
+    expect(useStore.getState().selectedCellId).toBe("a");
     useStore.getState().selectCell(null);
     expect(useStore.getState().selectedCellId).toBeNull();
-  });
-
-  test("setK updates whatIfK", () => {
-    useStore.getState().setK(50);
-    expect(useStore.getState().whatIfK).toBe(50);
-
-    useStore.getState().setK(100);
-    expect(useStore.getState().whatIfK).toBe(100);
-  });
-
-  test("setTourStep updates tourStep", () => {
-    useStore.getState().setTourStep(2);
-    expect(useStore.getState().tourStep).toBe(2);
-
-    useStore.getState().setTourStep(0);
-    expect(useStore.getState().tourStep).toBe(0);
-
-    useStore.getState().setTourStep(null);
-    expect(useStore.getState().tourStep).toBeNull();
   });
 });

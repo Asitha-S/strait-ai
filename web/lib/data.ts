@@ -5,6 +5,7 @@ import type {
   Hotspot,
   Meta,
   Offender,
+  Station,
   TimeseriesRow,
   Validation,
 } from "./types";
@@ -19,6 +20,7 @@ const ARTIFACT_NAMES = [
   "city_kpis",
   "hotspot_timeseries",
   "repeat_offenders",
+  "stations",
 ] as const;
 
 type ArtifactName = (typeof ARTIFACT_NAMES)[number];
@@ -49,6 +51,7 @@ interface RawParts {
   city_kpis: unknown;
   hotspot_timeseries: unknown;
   repeat_offenders: unknown;
+  stations: unknown;
 }
 
 /** Pure assembly of fetched, untyped JSON blobs into the AppData shape. */
@@ -61,6 +64,7 @@ export function assembleAppData(parts: RawParts): AppData {
     kpis: parts.city_kpis as CityKpis,
     timeseries: parts.hotspot_timeseries as TimeseriesRow[],
     offenders: parts.repeat_offenders as Offender[],
+    stations: parts.stations as Station[],
   };
 }
 
@@ -69,11 +73,11 @@ export interface LoadAllOptions {
   fetchJson?: FetchJson;
 }
 
-/** Loads all 7 precomputed artifacts and assembles them into AppData. Throws with a clear, per-artifact message on failure. */
+/** Loads all 8 precomputed artifacts and assembles them into AppData. Throws with a clear, per-artifact message on failure. */
 export async function loadAll(opts: LoadAllOptions = {}): Promise<AppData> {
   const fetchJson = opts.fetchJson ?? defaultFetchJson;
 
-  const [hotspots, meta, validation, coverage, city_kpis, hotspot_timeseries, repeat_offenders] =
+  const [hotspots, meta, validation, coverage, city_kpis, hotspot_timeseries, repeat_offenders, stations] =
     await Promise.all(ARTIFACT_NAMES.map((name) => loadArtifact(name, fetchJson)));
 
   return assembleAppData({
@@ -83,6 +87,7 @@ export async function loadAll(opts: LoadAllOptions = {}): Promise<AppData> {
     coverage,
     city_kpis,
     hotspot_timeseries,
+    stations,
     repeat_offenders,
   });
 }

@@ -1,3 +1,12 @@
+export interface VehicleMixEntry { type: string; count: number; }
+export interface CellOffender { vehicle_number: string; vehicle_type: string; count: number; }
+export interface DayProfile { weekday: number; weekend: number; }
+
+export interface Station {
+  name: string; total_impact: number; n_hotspots: number; n_critical: number;
+  total_violations: number; peak_hour: number; top_hotspot_cell_ids: string[];
+}
+
 export interface Hotspot {
   cell_id: string; lat: number; lng: number; volume: number;
   cis_raw: number; cis_100: number; is_critical: boolean; priority: number;
@@ -7,6 +16,10 @@ export interface Hotspot {
   dow_profile: number[]; forecast_daily: number[];
   anomaly_flag: boolean; anomaly_score: number;
   enforcement_count: number; enforcement_gap: number; gap_tier: "under" | "served" | "over";
+  address: string; area: string; nearest_junction: string | null; police_station: string;
+  context_tags: string[];
+  hour_profile: number[]; day_profile: DayProfile; best_window: string; worst_day: string;
+  dominant_pattern: string; vehicle_mix: VehicleMixEntry[]; repeat_offenders: CellOffender[];
 }
 export interface Meta {
   generated_at: string; rows: number; n_hotspots: number;
@@ -34,4 +47,4 @@ export interface CityKpis {
 }
 export interface TimeseriesRow { cell_id: string; hour: number; day_type: "weekday" | "weekend"; count: number; impact: number; }
 export interface Offender { vehicle_number: string; violations: number; n_hotspots: number; vehicle_type: string; lat: number; lng: number; }
-export interface AppData { hotspots: Hotspot[]; meta: Meta; validation: Validation; coverage: Coverage; kpis: CityKpis; timeseries: TimeseriesRow[]; offenders: Offender[]; }
+export interface AppData { hotspots: Hotspot[]; meta: Meta; validation: Validation; coverage: Coverage; kpis: CityKpis; timeseries: TimeseriesRow[]; offenders: Offender[]; stations: Station[]; }

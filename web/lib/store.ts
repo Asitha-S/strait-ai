@@ -1,25 +1,50 @@
 import { create } from "zustand";
 
-export type Layer = "burden" | "risk" | "criticality" | "confidence";
+export type Tab = "hotspots" | "stations" | "offenders";
+export type SortKey = "impact" | "volume" | "worsening" | "forecast";
+export type Layer = "impact" | "forecast" | "enforcement";
 
 interface StoreState {
+  activeTab: Tab;
+  stationFilter: string | null;
+  sort: SortKey;
+  criticalOnly: boolean;
+  repeatOnly: boolean;
   activeLayer: Layer;
   selectedCellId: string | null;
-  whatIfK: number;
-  tourStep: number | null;
+  planMode: boolean;
+  planK: number;
+  setTab: (tab: Tab) => void;
+  setStation: (name: string | null) => void;
+  setSort: (sort: SortKey) => void;
+  setCriticalOnly: (v: boolean) => void;
+  setRepeatOnly: (v: boolean) => void;
   setLayer: (layer: Layer) => void;
   selectCell: (id: string | null) => void;
-  setK: (k: number) => void;
-  setTourStep: (step: number | null) => void;
+  enterPlan: () => void;
+  exitPlan: () => void;
+  setPlanK: (k: number) => void;
 }
 
 export const useStore = create<StoreState>((set) => ({
-  activeLayer: "burden",
+  activeTab: "hotspots",
+  stationFilter: null,
+  sort: "impact",
+  criticalOnly: false,
+  repeatOnly: false,
+  activeLayer: "impact",
   selectedCellId: null,
-  whatIfK: 20,
-  tourStep: null,
-  setLayer: (layer) => set({ activeLayer: layer }),
-  selectCell: (id) => set({ selectedCellId: id }),
-  setK: (k) => set({ whatIfK: k }),
-  setTourStep: (step) => set({ tourStep: step }),
+  planMode: false,
+  planK: 20,
+  setTab: (activeTab) => set({ activeTab }),
+  // selecting a station scopes the worklist, so jump back to the worklist tab
+  setStation: (stationFilter) => set({ stationFilter, activeTab: "hotspots" }),
+  setSort: (sort) => set({ sort }),
+  setCriticalOnly: (criticalOnly) => set({ criticalOnly }),
+  setRepeatOnly: (repeatOnly) => set({ repeatOnly }),
+  setLayer: (activeLayer) => set({ activeLayer }),
+  selectCell: (selectedCellId) => set({ selectedCellId }),
+  enterPlan: () => set({ planMode: true }),
+  exitPlan: () => set({ planMode: false }),
+  setPlanK: (planK) => set({ planK }),
 }));

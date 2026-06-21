@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Madiwala",
+    "total_impact": 482.6,
+    "n_hotspots": 12,
+    "n_critical": 4,
+    "total_violations": 9120,
+    "peak_hour": 18,
+    "top_hotspot_cell_ids": ["c-101", "c-102", "c-103"]
+  }
+]
