@@ -29,13 +29,24 @@ def _best_window(hour_profile: list) -> str:
     return f"{best_start:02d}:00–{end:02d}:00"
 
 
+#: vehicle_type values that mean "uncategorised" — folded into the synthetic
+#: overflow bucket so we never show two indistinguishable "other" rows (the
+#: dataset has a real "OTHERS" type alongside our appended bucket).
+_OTHER_TYPES = {"OTHER", "OTHERS"}
+_OTHER_LABEL = "OTHER"
+
+
 def _vehicle_mix(types: pd.Series, top: int = 4) -> list:
     vc = types.astype(str).str.upper().value_counts()
-    head = vc.head(top)
+    # Real "other"-meaning types never occupy a named slot; their counts are
+    # merged into the single overflow bucket below.
+    named = vc[~vc.index.isin(_OTHER_TYPES)]
+    other = int(vc[vc.index.isin(_OTHER_TYPES)].sum())
+    head = named.head(top)
     mix = [{"type": t, "count": int(c)} for t, c in head.items()]
-    other = int(vc.iloc[top:].sum())
+    other += int(named.iloc[top:].sum())  # named types beyond top-N also overflow
     if other > 0:
-        mix.append({"type": "Other", "count": other})
+        mix.append({"type": _OTHER_LABEL, "count": other})
     return mix
 
 

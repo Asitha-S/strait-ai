@@ -159,18 +159,17 @@ const VEHICLE_PALETTE = [
   "bg-slate-5",
 ] as const;
 
-/* Top-4 vehicle types + Other, as proportional bars. */
+/* Vehicle mix as proportional bars. The pipeline already emits the top types
+   plus a single merged "OTHER" bucket, so we render it as-is (re-bucketing here
+   would manufacture a second "other" row and a duplicate React key). */
 function VehicleMix({ mix }: { mix: Hotspot["vehicle_mix"] }) {
-  const sorted = [...mix].sort((a, b) => b.count - a.count);
-  const top = sorted.slice(0, 4);
-  const restCount = sorted.slice(4).reduce((sum, v) => sum + v.count, 0);
-  const rows = restCount > 0 ? [...top, { type: "Other", count: restCount }] : top;
+  const rows = [...mix].sort((a, b) => b.count - a.count);
   const total = rows.reduce((sum, v) => sum + v.count, 0) || 1;
 
   return (
     <ul className="flex flex-col gap-1.5">
       {rows.map((v, i) => (
-        <Tooltip key={v.type}>
+        <Tooltip key={`${v.type}-${i}`}>
           <TooltipTrigger className="flex items-center gap-2">
             <span className="w-16 shrink-0 truncate text-xs text-text-secondary">{v.type}</span>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-3">

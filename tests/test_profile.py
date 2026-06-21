@@ -54,6 +54,30 @@ def test_vehicle_mix_top_with_other():
     assert {"type": "CAR", "count": 2} in mix
 
 
+def test_vehicle_mix_types_are_unique_when_data_has_others():
+    # Regression: the dataset has a real "OTHERS" vehicle_type AND the synthetic
+    # overflow bucket — they must not produce two indistinguishable rows.
+    # 5 distinct minor types each appearing once, plus 3 "OTHERS" rows: with
+    # top=4, "OTHERS" (count 3) is in the head AND there is overflow, which used
+    # to append a second "OTHER"-ish bucket. The result's types must be unique.
+    rows = []
+    for vt in ["OTHERS", "OTHERS", "OTHERS", "CAR", "SCOOTER", "JEEP", "VAN", "TEMPO"]:
+        rows.append({"cell_id": "z", "hour": 9, "is_weekend": False,
+                     "vehicle_type": vt, "vehicle_number": "PX",
+                     "sev_vehicle": 1.0, "incident_impact": 1.0})
+    out = profile.cell_profiles(pd.DataFrame(rows)).set_index("cell_id")
+    mix = out.loc["z", "vehicle_mix"]
+    types = [m["type"] for m in mix]
+    # No duplicates, case-insensitively (OTHERS and the synthetic bucket merge).
+    assert len(types) == len({t.upper() for t in types}), f"duplicate types: {types}"
+    # Exactly one "other"-meaning bucket, labelled consistently.
+    other_rows = [m for m in mix if m["type"].upper() in {"OTHER", "OTHERS"}]
+    assert len(other_rows) == 1
+    assert other_rows[0]["type"] == "OTHER"
+    # All 8 input rows are conserved across the mix.
+    assert sum(m["count"] for m in mix) == 8
+
+
 def test_repeat_offenders_per_cell():
     out = profile.cell_profiles(_df()).set_index("cell_id")
     ro = out.loc["a", "repeat_offenders"]
