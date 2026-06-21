@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { loadAll } from "@/lib/data";
 import type { AppData } from "@/lib/types";
-import AppShell from "@/components/AppShell";
+import AppShell from "@/components/shell/AppShell";
 
 type LoadState =
   | { status: "loading" }
