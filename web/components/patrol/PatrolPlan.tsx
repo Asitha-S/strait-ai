@@ -181,17 +181,32 @@ export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
         </div>
 
         {/* The claim. Coverage % is an inline labelled stat (accent-primary),
-            not a hero number — the sentence carries it. */}
-        <p className="text-sm leading-snug text-text-primary">
-          <span className="font-mono text-base font-semibold tabular-nums text-accent-primary">
-            {planK}
-          </span>{" "}
-          {planK === 1 ? "patrol" : "patrols"} &rarr; cover{" "}
-          <span className="font-mono text-base font-semibold tabular-nums text-accent-primary">
-            {pct}%
-          </span>{" "}
-          of citywide congestion impact.
-        </p>
+            not a hero number — the sentence carries it. The citywide coverage
+            curve only describes the citywide top-K, so we show the % ROI line
+            ONLY for the unscoped (All Bengaluru) plan. When a station is scoped,
+            the stops below are that station's top-K — a different set the
+            citywide curve doesn't describe — so we state the deployment plainly
+            instead of attaching a mismatched citywide %. */}
+        {stationFilter ? (
+          <p className="text-sm leading-snug text-text-primary">
+            <span className="font-mono text-base font-semibold tabular-nums text-accent-primary">
+              {planK}
+            </span>{" "}
+            {planK === 1 ? "patrol" : "patrols"} across{" "}
+            <span className="text-text-primary">{stationFilter}</span>&rsquo;s top hotspots.
+          </p>
+        ) : (
+          <p className="text-sm leading-snug text-text-primary">
+            <span className="font-mono text-base font-semibold tabular-nums text-accent-primary">
+              {planK}
+            </span>{" "}
+            {planK === 1 ? "patrol" : "patrols"} &rarr; cover{" "}
+            <span className="font-mono text-base font-semibold tabular-nums text-accent-primary">
+              {pct}%
+            </span>{" "}
+            of citywide congestion impact.
+          </p>
+        )}
 
         {lead && (
           <p className="text-xs text-text-secondary">
@@ -216,7 +231,11 @@ export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
             value={Math.min(planK, sliderMax)}
             onChange={(e) => setPlanK(Number(e.target.value))}
             className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-3 accent-accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
-            aria-valuetext={`${planK} patrols, ${pct} percent of citywide congestion impact`}
+            aria-valuetext={
+              stationFilter
+                ? `${planK} patrols across ${stationFilter}'s top hotspots`
+                : `${planK} patrols, ${pct} percent of citywide congestion impact`
+            }
           />
           <div className="flex justify-between text-[11px] text-text-secondary">
             <span>1</span>
