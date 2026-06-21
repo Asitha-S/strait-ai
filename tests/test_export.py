@@ -36,3 +36,12 @@ def test_writes_validation_and_coverage(tmp_path):
     assert os.path.exists(os.path.join(str(tmp_path), "coverage.json"))
     loaded = json.load(open(os.path.join(str(tmp_path), "validation.json")))
     assert loaded["predictive"]["auc"] == 0.7
+
+def test_write_artifacts_writes_station_forecast(tmp_path):
+    from pipeline import export
+    hot = pd.DataFrame({"cell_id": ["a"], "priority": [0.5], "cis_raw": [1.0]})
+    ts = pd.DataFrame({"cell_id": ["a"], "hour": [9]})
+    off = pd.DataFrame({"vehicle_number": ["X"], "violations": [3]})
+    paths = export.write_artifacts(str(tmp_path), hot, ts, {"x": 1}, off, {"y": 2},
+                                   station_forecast=[{"name": "A", "expected_count": 10.0}])
+    assert any(p.endswith("station_forecast.json") for p in paths)
