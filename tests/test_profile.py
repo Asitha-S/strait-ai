@@ -1,0 +1,70 @@
+import pandas as pd
+from pipeline import profile
+
+
+def _df():
+    # cell "a": busy at 9-10am on weekdays, mostly scooters, one repeat plate
+    rows = []
+    for h in (9, 9, 9, 10, 10):
+        rows.append({"cell_id": "a", "hour": h, "is_weekend": False,
+                     "vehicle_type": "SCOOTER", "vehicle_number": "P1",
+                     "sev_vehicle": 1.0, "incident_impact": 1.0})
+    rows.append({"cell_id": "a", "hour": 9, "is_weekend": False,
+                 "vehicle_type": "CAR", "vehicle_number": "P1",
+                 "sev_vehicle": 1.5, "incident_impact": 1.5})
+    rows.append({"cell_id": "a", "hour": 9, "is_weekend": False,
+                 "vehicle_type": "CAR", "vehicle_number": "P1",
+                 "sev_vehicle": 1.5, "incident_impact": 1.5})
+    # one heavy-vehicle cell "b" with low volume
+    rows.append({"cell_id": "b", "hour": 18, "is_weekend": True,
+                 "vehicle_type": "LGV", "vehicle_number": "Q9",
+                 "sev_vehicle": 3.0, "incident_impact": 6.0})
+    return pd.DataFrame(rows)
+
+
+def test_one_row_per_cell():
+    out = profile.cell_profiles(_df())
+    assert set(out["cell_id"]) == {"a", "b"}
+
+
+def test_hour_profile_length_and_counts():
+    out = profile.cell_profiles(_df()).set_index("cell_id")
+    hp = out.loc["a", "hour_profile"]
+    assert len(hp) == 24
+    assert hp[9] == 5  # five rows at hour 9 in cell a
+    assert hp[10] == 2
+
+
+def test_best_window_covers_peak():
+    out = profile.cell_profiles(_df()).set_index("cell_id")
+    assert out.loc["a", "best_window"] == "09:00–11:00"
+
+
+def test_day_profile_split():
+    out = profile.cell_profiles(_df()).set_index("cell_id")
+    assert out.loc["a", "day_profile"] == {"weekday": 7, "weekend": 0}
+    assert out.loc["b", "day_profile"] == {"weekday": 0, "weekend": 1}
+
+
+def test_vehicle_mix_top_with_other():
+    out = profile.cell_profiles(_df()).set_index("cell_id")
+    mix = out.loc["a", "vehicle_mix"]
+    types = [m["type"] for m in mix]
+    assert types[0] == "SCOOTER"  # 5 scooters > 2 cars
+    assert {"type": "CAR", "count": 2} in mix
+
+
+def test_repeat_offenders_per_cell():
+    out = profile.cell_profiles(_df()).set_index("cell_id")
+    ro = out.loc["a", "repeat_offenders"]
+    assert ro[0]["vehicle_number"] == "P1"
+    assert ro[0]["count"] == 7
+    # cell b has no plate seen >= REPEAT_OFFENDER_MIN times
+    assert out.loc["b", "repeat_offenders"] == []
+
+
+def test_dominant_pattern_heavy_vs_volume():
+    out = profile.cell_profiles(_df()).set_index("cell_id")
+    assert out.loc["b", "dominant_pattern"] == "lower-volume, heavy-vehicle severity"
+    assert out.loc["a", "dominant_pattern"] in (
+        "high-volume, lighter severity", "balanced")
