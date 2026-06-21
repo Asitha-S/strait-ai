@@ -9,7 +9,7 @@ def _records(df: pd.DataFrame) -> list:
     return json.loads(df.to_json(orient="records"))
 
 def write_artifacts(out_dir, hotspots, timeseries, kpis, offenders, meta,
-                    validation=None, coverage=None) -> list:
+                    validation=None, coverage=None, stations=None) -> list:
     os.makedirs(out_dir, exist_ok=True)
     files = {
         "hotspots.json": _records(hotspots),
@@ -22,6 +22,8 @@ def write_artifacts(out_dir, hotspots, timeseries, kpis, offenders, meta,
         files["validation.json"] = validation
     if coverage is not None:
         files["coverage.json"] = coverage
+    if stations is not None:
+        files["stations.json"] = stations
     written = []
     for name, payload in files.items():
         path = os.path.join(out_dir, name)
