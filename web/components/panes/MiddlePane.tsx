@@ -5,6 +5,7 @@ import type { AppData } from "@/lib/types";
 import WorklistTab from "./WorklistTab";
 import StationsTab from "./StationsTab";
 import OffendersTab from "./OffendersTab";
+import DailyBriefing from "./DailyBriefing";
 import PatrolPlan from "@/components/patrol/PatrolPlan";
 
 const TABS: { value: Tab; label: string }[] = [
@@ -64,6 +65,7 @@ export default function MiddlePane({ data }: MiddlePaneProps) {
       aria-label="Working set"
       className="flex w-[360px] shrink-0 flex-col overflow-hidden border-r border-slate-4 bg-slate-1"
     >
+      <DailyBriefing data={data} />
       <div
         role="tablist"
         aria-label="Worklist views"
