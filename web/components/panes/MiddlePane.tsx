@@ -2,6 +2,7 @@
 
 import { useStore, type Tab } from "@/lib/store";
 import type { AppData } from "@/lib/types";
+import WorklistTab from "./WorklistTab";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "hotspots", label: "Hotspots" },
@@ -10,9 +11,9 @@ const TABS: { value: Tab; label: string }[] = [
 ];
 
 /**
- * Empty placeholder body for a tab panel. Tasks 9–10 replace these with the
- * worklist / station-roll / offender-table bodies. An empty state that names
- * what will live here rather than a bare spinner.
+ * Empty placeholder body for a tab panel. Task 10 replaces these with the
+ * station-roll / offender-table bodies. An empty state that names what will
+ * live here rather than a bare spinner.
  */
 function PanelPlaceholder({ label }: { label: string }) {
   return (
@@ -31,7 +32,7 @@ export interface MiddlePaneProps {
  * three worklist views (Hotspots / Stations / Offenders). The panel bodies
  * are placeholders in this task; later tasks fill them.
  */
-export default function MiddlePane({ data: _data }: MiddlePaneProps) {
+export default function MiddlePane({ data }: MiddlePaneProps) {
   const activeTab = useStore((s) => s.activeTab);
   const setTab = useStore((s) => s.setTab);
 
@@ -79,7 +80,13 @@ export default function MiddlePane({ data: _data }: MiddlePaneProps) {
             hidden={tab.value !== activeTab}
             className="flex flex-1 flex-col"
           >
-            {tab.value === activeTab ? <PanelPlaceholder label={tab.label} /> : null}
+            {tab.value === activeTab ? (
+              tab.value === "hotspots" ? (
+                <WorklistTab hotspots={data.hotspots} />
+              ) : (
+                <PanelPlaceholder label={tab.label} />
+              )
+            ) : null}
           </div>
         ))}
       </div>
