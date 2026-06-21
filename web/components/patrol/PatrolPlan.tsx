@@ -1,0 +1,255 @@
+"use client";
+
+import { useId } from "react";
+import { useStore } from "@/lib/store";
+import { visibleHotspots } from "@/lib/select";
+import { topKCells, coverageAtK } from "@/lib/patrol";
+import { placeLine } from "@/lib/format";
+import type { Hotspot, Coverage } from "@/lib/types";
+
+export interface PatrolPlanProps {
+  hotspots: Hotspot[];
+  coverage: Coverage;
+}
+
+/** 0.35 -> "35"; keep one decimal under 10% so small reaches don't round to a flat 0. */
+function formatPct(coverage: number): string {
+  return (coverage * 100).toFixed(coverage < 0.1 ? 1 : 0);
+}
+
+/** Group a stop-list into station blocks, each ranked by impact, blocks ranked
+ *  by the impact of their strongest stop — the order an officer would drive. */
+function groupByStation(cells: Hotspot[]): { station: string; cells: Hotspot[] }[] {
+  const byStation = new Map<string, Hotspot[]>();
+  for (const cell of cells) {
+    const group = byStation.get(cell.police_station);
+    if (group) group.push(cell);
+    else byStation.set(cell.police_station, [cell]);
+  }
+  return [...byStation.entries()]
+    .map(([station, group]) => ({
+      station,
+      cells: group.slice().sort((a, b) => b.cis_100 - a.cis_100),
+    }))
+    .sort((a, b) => b.cells[0].cis_100 - a.cells[0].cis_100);
+}
+
+/**
+ * One stop on the patrol route. Reuses the WorklistRow vocabulary (whole row is
+ * one button, place reads top-down, the impact number sits in a quiet right
+ * rail) so the plan stays one system with the worklist. The visit window — the
+ * officer's "be there at" — leads the place line in mono so it scans as a time,
+ * and is repeated to the screen reader / hover via `title`. Click flies the map
+ * + opens the dossier via selectCell.
+ */
+function StopRow({ cell, stop }: { cell: Hotspot; stop: number }) {
+  const selectCell = useStore((s) => s.selectCell);
+  const selectedCellId = useStore((s) => s.selectedCellId);
+  const isSelected = cell.cell_id === selectedCellId;
+
+  return (
+    <button
+      type="button"
+      aria-current={isSelected ? "true" : undefined}
+      onClick={() => selectCell(cell.cell_id)}
+      title={`Visit ${cell.area} around ${cell.best_window}`}
+      className={`group flex w-full items-start gap-3 border-b border-slate-4 px-4 py-3 text-left transition-colors duration-100 ease-in-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-primary ${
+        isSelected ? "bg-slate-2" : "hover:bg-slate-2"
+      }`}
+    >
+      {/* Stop ordinal — a quiet route position, not a hero number. */}
+      <span
+        className="mt-0.5 w-7 shrink-0 font-mono text-sm text-text-muted tabular-nums"
+        aria-hidden
+      >
+        {stop}
+      </span>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-baseline gap-2">
+          <h4 className="truncate text-sm font-semibold text-text-primary">{cell.area}</h4>
+          {cell.is_critical && (
+            <span className="shrink-0 text-xs font-medium text-accent-alert">Critical</span>
+          )}
+        </div>
+
+        <p className="truncate text-xs text-text-secondary">{placeLine(cell)}</p>
+      </div>
+
+      {/* Right rail: the one number this stop ranks by. The visit window leads
+          the plan header and is on hover here (`title`); keeping it off the row
+          text keeps the plan scannable and the impact column clean. */}
+      <div className="flex shrink-0 flex-col items-end gap-1 pl-1">
+        <span
+          className={`font-mono text-base leading-none tabular-nums ${
+            cell.is_critical ? "text-accent-alert" : "text-text-primary"
+          }`}
+        >
+          {Math.round(cell.cis_100)}
+        </span>
+        <span className="text-[11px] text-text-muted">impact</span>
+      </div>
+    </button>
+  );
+}
+
+/** Empty state that teaches, mirroring WorklistTab's voice. */
+function EmptyState() {
+  const exitPlan = useStore((s) => s.exitPlan);
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+      <p className="text-sm font-medium text-text-primary">Nothing to patrol in this scope</p>
+      <p className="text-xs text-text-secondary">
+        No hotspots match the active station filter. Widen the station to build a plan.
+      </p>
+      <button
+        type="button"
+        onClick={exitPlan}
+        className="rounded-md border border-slate-4 bg-slate-2 px-3 py-1.5 text-xs font-medium text-text-primary transition-colors duration-100 ease-in-out hover:border-slate-5 hover:bg-slate-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary"
+      >
+        Back to worklist
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Patrol-plan mode — takes over the working-set pane while planMode is on. It
+ * turns the currently-scoped hotspots + a patrol count K into a station-grouped,
+ * time-windowed stop list an officer could carry, fronted by an HONEST coverage
+ * headline.
+ *
+ * Demo-safe coverage: the headline % comes ONLY from coverageAtK(coverage,
+ * planK) — read off the precomputed coverage curve — and is NEVER re-summed
+ * from the cells shown in the browser. The cell selection (topKCells) and the
+ * coverage claim (coverageAtK) are deliberately separate concerns so a filtered
+ * scope can never silently inflate the citywide-impact number.
+ */
+export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
+  const sliderId = useId();
+  const stationFilter = useStore((s) => s.stationFilter);
+  const criticalOnly = useStore((s) => s.criticalOnly);
+  const repeatOnly = useStore((s) => s.repeatOnly);
+  const planK = useStore((s) => s.planK);
+  const setPlanK = useStore((s) => s.setPlanK);
+  const exitPlan = useStore((s) => s.exitPlan);
+
+  // Honour the live sidebar scope, then pick the top-K cells by priority.
+  const scoped = visibleHotspots(hotspots, { stationFilter, criticalOnly, repeatOnly });
+  const chosen = topKCells(scoped, planK);
+  const groups = groupByStation(chosen);
+
+  // The slider can never out-run the data: cap K at whatever the precomputed
+  // curve supports (its max_k) or the number of scoped hotspots, whichever is
+  // smaller — so every K maps to a real coverage point and a real stop.
+  const sliderMax = Math.max(1, Math.min(coverage.curve_max_k || scoped.length, scoped.length));
+
+  // The ONLY source of the displayed coverage %. Read from the curve, never
+  // re-summed from `chosen`.
+  const pct = formatPct(coverageAtK(coverage, planK));
+
+  // The lead stop — highest-priority cell in scope — and its recommended visit
+  // window. Surfaced once in the header as the plan's "be on site by" cue; each
+  // stop carries its own window on hover (StopRow `title`).
+  const lead = chosen[0];
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden">
+      {/* Headline + control — the honest ROI line and the K dial that drives it. */}
+      <header className="flex shrink-0 flex-col gap-3 border-b border-slate-4 px-4 py-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="text-sm font-semibold text-text-primary">Patrol plan</h2>
+            <p className="text-xs text-text-secondary">
+              {stationFilter ? (
+                <>
+                  Scoped to <span className="text-text-primary">{stationFilter}</span>
+                </>
+              ) : (
+                "All Bengaluru"
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={exitPlan}
+            className="-mr-1 shrink-0 rounded-md px-2 py-1 text-xs font-medium text-text-secondary transition-colors duration-100 ease-in-out hover:bg-slate-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary"
+          >
+            Back to worklist
+          </button>
+        </div>
+
+        {/* The claim. Coverage % is an inline labelled stat (accent-primary),
+            not a hero number — the sentence carries it. */}
+        <p className="text-sm leading-snug text-text-primary">
+          <span className="font-mono text-base font-semibold tabular-nums text-accent-primary">
+            {planK}
+          </span>{" "}
+          {planK === 1 ? "patrol" : "patrols"} &rarr; cover{" "}
+          <span className="font-mono text-base font-semibold tabular-nums text-accent-primary">
+            {pct}%
+          </span>{" "}
+          of citywide congestion impact.
+        </p>
+
+        {lead && (
+          <p className="text-xs text-text-secondary">
+            Start at <span className="text-text-primary">{lead.area}</span>, visit{" "}
+            <span className="font-mono tabular-nums text-text-primary">{lead.best_window}</span>
+          </p>
+        )}
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between">
+            <label htmlFor={sliderId} className="text-xs font-medium text-text-secondary">
+              Patrol units
+            </label>
+            <span className="font-mono text-xs text-text-primary tabular-nums">{planK}</span>
+          </div>
+          <input
+            id={sliderId}
+            type="range"
+            min={1}
+            max={sliderMax}
+            step={1}
+            value={Math.min(planK, sliderMax)}
+            onChange={(e) => setPlanK(Number(e.target.value))}
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-3 accent-accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
+            aria-valuetext={`${planK} patrols, ${pct} percent of citywide congestion impact`}
+          />
+          <div className="flex justify-between text-[11px] text-text-muted">
+            <span>1</span>
+            <span>{sliderMax}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* The carried plan: station blocks, each a driveable run of stops. */}
+      {groups.length === 0 ? (
+        <EmptyState />
+      ) : (
+        <div className="flex flex-1 flex-col overflow-y-auto" aria-label="Patrol stops by station">
+          {groups.map((group) => (
+            <section key={group.station} aria-label={`Stops in ${group.station}`}>
+              <div className="sticky top-0 z-10 flex items-baseline justify-between gap-2 border-b border-slate-4 bg-slate-1 px-4 py-2">
+                <h3 className="truncate text-xs font-semibold text-text-primary">
+                  {group.station}
+                </h3>
+                <span className="shrink-0 font-mono text-[11px] text-text-secondary tabular-nums">
+                  {group.cells.length} {group.cells.length === 1 ? "stop" : "stops"}
+                </span>
+              </div>
+              <ul className="flex flex-col">
+                {group.cells.map((cell, i) => (
+                  <li key={cell.cell_id}>
+                    <StopRow cell={cell} stop={i + 1} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

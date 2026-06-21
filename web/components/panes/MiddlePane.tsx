@@ -5,6 +5,7 @@ import type { AppData } from "@/lib/types";
 import WorklistTab from "./WorklistTab";
 import StationsTab from "./StationsTab";
 import OffendersTab from "./OffendersTab";
+import PatrolPlan from "@/components/patrol/PatrolPlan";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "hotspots", label: "Hotspots" },
@@ -19,11 +20,25 @@ export interface MiddlePaneProps {
 /**
  * Working-set pane scaffold. Carries the role="tablist" that switches the
  * three worklist views (Hotspots / Stations / Offenders), each rendered only
- * while active so the inactive panels stay cheap.
+ * while active so the inactive panels stay cheap. When planMode is on, the
+ * patrol plan takes over the whole pane in place of the tabs (the map stays
+ * live on the right).
  */
 export default function MiddlePane({ data }: MiddlePaneProps) {
   const activeTab = useStore((s) => s.activeTab);
   const setTab = useStore((s) => s.setTab);
+  const planMode = useStore((s) => s.planMode);
+
+  if (planMode) {
+    return (
+      <section
+        aria-label="Patrol plan"
+        className="flex w-[360px] shrink-0 flex-col overflow-hidden border-r border-slate-4 bg-slate-1"
+      >
+        <PatrolPlan hotspots={data.hotspots} coverage={data.coverage} />
+      </section>
+    );
+  }
 
   return (
     <section
