@@ -70,7 +70,7 @@ TOPQ_AUC_QUANTILE = 0.75   # "top quartile" label cutoff for the AUC metric
 
 # --- Station forecast (Phase 2a) ---
 STATION_FC_MIN_WEEKS = 8          # need >= this many station-weeks to train; else base-rate fallback
-STATION_FC_BLEND = 0.5            # ensemble weight: blend*model + (1-blend)*base-rate
+STATION_FC_BLEND = 0.0            # ensemble weight: 0 ships the pure base-rate. We backtested HGBR+blend; it did NOT beat the base-rate (station volume is stably baseline-predictable), so we ship the proven-best baseline. blend*model + (1-blend)*base.
 STATION_FC_CV_SPLITS = 5         # walk-forward TimeSeriesSplit folds
 STATION_FC_PI = 0.80             # target prediction-interval coverage (p10..p90)
 STATION_FC_HGBR_MAX_ITER = 500
