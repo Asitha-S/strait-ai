@@ -47,3 +47,43 @@ def test_panel_targets_present_and_no_leak_column():
     feats = [c for c in p.columns if c not in ("police_station", "week", "next_count", "next_impact")]
     for f in feats:
         assert not p[f].equals(p["next_count"]), f"{f} leaks next_count"
+
+
+def _forecastable_df(n_weeks=20, n_stations=6, seed=0):
+    rng = np.random.default_rng(seed)
+    rows = []
+    weeks = pd.date_range("2024-01-01", periods=n_weeks, freq="7D")
+    for st in range(n_stations):
+        level = rng.integers(20, 120)
+        for wk in weeks:
+            n = max(1, int(level + rng.normal(0, level * 0.15)))  # stable-ish
+            for _ in range(n):
+                rows.append({"police_station": f"S{st}", "date": wk.date(),
+                             "incident_impact": float(rng.uniform(1, 4)), "peak_factor": 1.5})
+    return pd.DataFrame(rows)
+
+
+def test_evaluate_returns_metric_keys_and_residuals():
+    panel = sf.build_station_panel(_forecastable_df())
+    m = sf._evaluate(panel, "count")
+    for k in ["r2", "mae", "rmse", "mape", "base_r2", "base_mae",
+              "persist_r2", "persist_mae", "beats_base", "n_splits_used"]:
+        assert k in m
+    assert isinstance(m["residuals"], np.ndarray) and len(m["residuals"]) > 0
+
+
+def test_evaluate_metrics_are_finite_and_sane():
+    panel = sf.build_station_panel(_forecastable_df())
+    m = sf._evaluate(panel, "count")
+    assert np.isfinite(m["r2"]) and np.isfinite(m["base_r2"])
+    assert m["mae"] >= 0 and m["base_mae"] >= 0
+    # on a stable series the base-rate is strong: r2 should be in a plausible band
+    assert -1.0 < m["r2"] <= 1.0
+
+
+def test_fit_point_predicts_in_original_units():
+    panel = sf.build_station_panel(_forecastable_df())
+    _, _, predict = sf._fit_point(panel, "count")
+    preds = predict(panel)
+    assert len(preds) == len(panel)
+    assert (preds >= 0).all()  # counts are non-negative
