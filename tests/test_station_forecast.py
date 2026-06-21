@@ -87,3 +87,29 @@ def test_fit_point_predicts_in_original_units():
     preds = predict(panel)
     assert len(preds) == len(panel)
     assert (preds >= 0).all()  # counts are non-negative
+
+
+def test_train_forecast_outputs_per_station_with_intervals():
+    fc, metrics = sf.train_forecast(_forecastable_df())
+    assert len(fc) == 6  # one per station
+    r = fc[0]
+    for k in ["name", "expected_count", "count_lo", "count_hi",
+              "expected_impact", "impact_lo", "impact_hi", "n_weeks", "fallback"]:
+        assert k in r
+    assert r["count_lo"] <= r["expected_count"] <= r["count_hi"]
+    assert r["impact_lo"] <= r["expected_impact"] <= r["impact_hi"]
+
+
+def test_train_forecast_interval_coverage_near_80pct():
+    # the metrics report empirical coverage; on backtest it should be ~0.8
+    _, metrics = sf.train_forecast(_forecastable_df(n_weeks=22, n_stations=10))
+    assert 0.6 <= metrics["coverage_count"] <= 0.95
+
+
+def test_train_forecast_falls_back_when_too_few_weeks():
+    tiny = _forecastable_df(n_weeks=5, n_stations=3)  # < STATION_FC_MIN_WEEKS
+    fc, metrics = sf.train_forecast(tiny)
+    assert metrics["fallback"] is True
+    assert all(r["fallback"] for r in fc)
+    # fallback still produces usable numbers
+    assert all(r["expected_count"] >= 0 for r in fc)

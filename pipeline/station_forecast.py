@@ -84,9 +84,13 @@ def _mape(actual, pred):
     return float(np.mean(np.abs((actual[mask] - pred[mask]) / actual[mask])) * 100.0)
 
 
-def _evaluate(panel: pd.DataFrame, target: str) -> dict:
+def _evaluate(panel: pd.DataFrame, target: str, pi: float | None = None) -> dict:
     """Walk-forward CV of the blended ensemble vs persistence + base-rate baselines.
-    Metrics on ORIGINAL units; residuals are log-scale (for the interval)."""
+    Metrics on ORIGINAL units; residuals are log-scale (for the interval).
+    `coverage` is computed honestly out-of-fold: the interval (from the same
+    quantiles _interval uses) is built around the out-of-fold blended point
+    predictions and checked against the out-of-fold actuals."""
+    pi = config.STATION_FC_PI if pi is None else pi
     p = panel.sort_values("week").reset_index(drop=True)
     X = p[_FEATURES].fillna(0.0)
     y_log = np.log1p(p[f"next_{target}"].clip(lower=0).to_numpy())
@@ -114,16 +118,27 @@ def _evaluate(panel: pd.DataFrame, target: str) -> dict:
         return {"r2": float("nan"), "mae": float("nan"), "rmse": float("nan"),
                 "mape": float("nan"), "base_r2": float("nan"), "base_mae": float("nan"),
                 "persist_r2": float("nan"), "persist_mae": float("nan"),
-                "beats_base": False, "n_splits_used": 0, "residuals": np.array([])}
+                "beats_base": False, "n_splits_used": 0, "residuals": np.array([]),
+                "coverage": float("nan")}
     yt = np.concatenate(yt_all); yp = np.concatenate(yh)
     bp = np.concatenate(bh); pp = np.concatenate(ph)
+    resid_all = np.concatenate(resid)
     ylog, plog, blog = np.log1p(yt), np.log1p(pp), np.log1p(bp)
+    # Honest out-of-fold coverage: interval built around the out-of-fold
+    # blended point predictions (yp), using the same quantile convention as
+    # _interval, checked against the out-of-fold actuals (yt).
+    lo_q, hi_q = (1 - pi) / 2, 1 - (1 - pi) / 2
+    r_lo, r_hi = np.quantile(resid_all, lo_q), np.quantile(resid_all, hi_q)
+    oof_log_pt = np.log1p(np.clip(yp, 0, None))
+    cov_lo = np.expm1(oof_log_pt + r_lo)
+    cov_hi = np.expm1(oof_log_pt + r_hi)
+    coverage = float(np.mean((yt >= cov_lo) & (yt <= cov_hi)))
     out = {
         "r2": float(r2_score(ylog, np.log1p(np.clip(yp, 0, None)))),
         "mae": float(mean_absolute_error(yt, yp)), "rmse": _rmse(yt, yp), "mape": _mape(yt, yp),
         "base_r2": float(r2_score(ylog, blog)), "base_mae": float(mean_absolute_error(yt, bp)),
         "persist_r2": float(r2_score(ylog, plog)), "persist_mae": float(mean_absolute_error(yt, pp)),
-        "n_splits_used": used, "residuals": np.concatenate(resid),
+        "n_splits_used": used, "residuals": resid_all, "coverage": coverage,
     }
     out["beats_base"] = bool(out["r2"] > out["base_r2"])
     return out
@@ -144,3 +159,82 @@ def _fit_point(panel: pd.DataFrame, target: str):
         return np.clip(np.expm1(blended_log), 0, None)
 
     return model, blend, predict
+
+
+def _interval(point: np.ndarray, residuals: np.ndarray, pi: float):
+    """80% interval from held-out log-residual quantiles, applied around the
+    log point prediction then mapped back to original units."""
+    if len(residuals) == 0:
+        return np.clip(point, 0, None), np.clip(point, 0, None)
+    lo_q, hi_q = (1 - pi) / 2, 1 - (1 - pi) / 2
+    r_lo, r_hi = np.quantile(residuals, lo_q), np.quantile(residuals, hi_q)
+    log_pt = np.log1p(np.clip(point, 0, None))
+    lo = np.clip(np.expm1(log_pt + r_lo), 0, None)
+    hi = np.clip(np.expm1(log_pt + r_hi), 0, None)
+    return lo, hi
+
+
+def _latest_rows(panel):
+    """One row per station: the most recent week (features that predict NEXT week)."""
+    return (panel.sort_values("week").groupby("police_station").tail(1)
+            .reset_index(drop=True))
+
+
+def _base_rate_fallback(df, reason):
+    panel = build_station_panel(df) if len(df) else pd.DataFrame()
+    fc = []
+    if len(panel):
+        latest = _latest_rows(panel)
+        for _, r in latest.iterrows():
+            ec, ei = float(r["base_count"]), float(r["base_impact"])
+            fc.append({"name": r["police_station"],
+                       "expected_count": round(ec, 1), "count_lo": round(ec * 0.6, 1), "count_hi": round(ec * 1.6, 1),
+                       "expected_impact": round(ei, 1), "impact_lo": round(ei * 0.6, 1), "impact_hi": round(ei * 1.6, 1),
+                       "n_weeks": int((panel["police_station"] == r["police_station"]).sum()),
+                       "fallback": True})
+    metrics = {"count": None, "impact": None, "coverage_count": None, "coverage_impact": None,
+               "fallback": True, "fallback_reason": reason}
+    return fc, metrics
+
+
+def train_forecast(df: pd.DataFrame, model_out: str | None = None):
+    panel = build_station_panel(df)
+    n_weeks = panel["week"].nunique() if len(panel) else 0
+    if len(panel) == 0 or n_weeks < config.STATION_FC_MIN_WEEKS:
+        return _base_rate_fallback(df, "insufficient_weeks")
+
+    pi = config.STATION_FC_PI
+    m_count = _evaluate(panel, "count", pi)
+    m_impact = _evaluate(panel, "impact", pi)
+    if m_count["n_splits_used"] == 0 or m_impact["n_splits_used"] == 0:
+        return _base_rate_fallback(df, "cv_unavailable")
+
+    _, _, pred_count = _fit_point(panel, "count")
+    _, _, pred_impact = _fit_point(panel, "impact")
+    cov_c = m_count["coverage"]
+    cov_i = m_impact["coverage"]
+
+    latest = _latest_rows(panel)
+    ec = pred_count(latest); ei = pred_impact(latest)
+    lo_c, hi_c = _interval(ec, m_count["residuals"], pi)
+    lo_i, hi_i = _interval(ei, m_impact["residuals"], pi)
+    wk_per = panel.groupby("police_station").size()
+
+    fc = []
+    for i, (_, r) in enumerate(latest.iterrows()):
+        st = r["police_station"]
+        fc.append({"name": st,
+                   "expected_count": round(float(ec[i]), 1), "count_lo": round(float(lo_c[i]), 1), "count_hi": round(float(hi_c[i]), 1),
+                   "expected_impact": round(float(ei[i]), 1), "impact_lo": round(float(lo_i[i]), 1), "impact_hi": round(float(hi_i[i]), 1),
+                   "n_weeks": int(wk_per.get(st, 0)), "fallback": False})
+
+    if model_out:
+        os.makedirs(os.path.dirname(model_out), exist_ok=True)
+        joblib.dump({"features": _FEATURES, "blend": config.STATION_FC_BLEND}, model_out)
+
+    def _clean(m):
+        return {k: v for k, v in m.items() if k != "residuals"}
+    metrics = {"count": _clean(m_count), "impact": _clean(m_impact),
+               "coverage_count": round(cov_c, 3), "coverage_impact": round(cov_i, 3),
+               "fallback": False, "fallback_reason": None}
+    return fc, metrics
