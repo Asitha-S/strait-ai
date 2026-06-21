@@ -6,6 +6,7 @@ import { visibleHotspots } from "@/lib/select";
 import { topKCells, coverageAtK } from "@/lib/patrol";
 import { placeLine } from "@/lib/format";
 import type { Hotspot, Coverage } from "@/lib/types";
+import ExportRoster from "./ExportRoster";
 
 export interface PatrolPlanProps {
   hotspots: Hotspot[];
@@ -171,13 +172,21 @@ export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
               )}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={exitPlan}
-            className="-mr-1 shrink-0 rounded-md px-2 py-1 text-xs font-medium text-text-secondary transition-colors duration-100 ease-in-out hover:bg-slate-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary"
-          >
-            Back to worklist
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ExportRoster
+              groups={groups}
+              planK={planK}
+              stationFilter={stationFilter}
+              coveragePct={pct}
+            />
+            <button
+              type="button"
+              onClick={exitPlan}
+              className="-mr-1 shrink-0 rounded-md px-2 py-1 text-xs font-medium text-text-secondary transition-colors duration-100 ease-in-out hover:bg-slate-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary"
+            >
+              Back to worklist
+            </button>
+          </div>
         </div>
 
         {/* The claim. Coverage % is an inline labelled stat (accent-primary),
