@@ -140,8 +140,12 @@ def dow_profile(df: pd.DataFrame) -> pd.DataFrame:
     totals = by.sum(axis=1)
     shares = by.div(totals.replace(0, np.nan), axis=0)
     shares = shares.fillna(1.0 / 7.0)  # uniform when a cell has no impact
+    # raw violation counts per day of week
+    by_count = (d.groupby(["cell_id", "_dow"]).size()
+                .unstack("_dow").reindex(columns=range(7)).fillna(0).astype(int))
     out = pd.DataFrame(index=shares.index)
     out["dow_profile"] = [list(map(float, row)) for row in shares.to_numpy()]
+    out["dow_counts"] = [list(map(int, row)) for row in by_count.to_numpy()]
     out.index.name = "cell_id"
     return out
 
@@ -183,6 +187,8 @@ def forecast_fields(df: pd.DataFrame, model_out: str | None = None):
     out["weekly_forecast"] = out["cell_id"].map(fields["weekly_forecast"]).fillna(0.0)
     out["dow_profile"] = out["cell_id"].map(prof["dow_profile"]).apply(
         lambda v: v if isinstance(v, list) else [1.0 / 7.0] * 7)
+    out["dow_counts"] = out["cell_id"].map(prof["dow_counts"]).apply(
+        lambda v: v if isinstance(v, list) else [0] * 7)
     out["forecast_daily"] = out["cell_id"].map(daily).apply(
         lambda v: v if isinstance(v, list) else [0.0] * 7)
     _flag = out["cell_id"].map(anom["anomaly_flag"])

@@ -8,13 +8,13 @@ function h(p: Partial<Hotspot>): Hotspot {
   return { cell_id: "a", lat: 12.981, lng: 77.61, volume: 908, cis_raw: 1, cis_100: 99,
     is_critical: true, priority: 1, peak_share: 0, junction_share: 0, heavy_share: 0,
     repeat_share: 0, top_subtypes: ["NO PARKING", "WRONG PARKING"], risk_next_week: 0.91,
-    weekly_forecast: 0, dow_profile: [], forecast_daily: [1, 2, 3, 4, 5, 6, 7],
+    weekly_forecast: 0, dow_profile: [], dow_counts: [], forecast_daily: [1, 2, 3, 4, 5, 6, 7],
     anomaly_flag: true, anomaly_score: 0.8, enforcement_count: 908, enforcement_gap: 0,
     gap_tier: "served", address: "18th Main Road, Koramangala", area: "Koramangala",
     nearest_junction: "Sagar Theatre Junction", police_station: "Madiwala",
     context_tags: ["Market", "Metro"], hour_profile: Array(24).fill(0).map((_, i) => (i === 9 ? 50 : 1)),
     day_profile: { weekday: 800, weekend: 108 }, best_window: "09:00–11:00", worst_day: "Friday",
-    dominant_pattern: "high-volume, lighter severity",
+    dominant_pattern: "Mostly light vehicles, high ticket count",
     vehicle_mix: [{ type: "SCOOTER", count: 500 }, { type: "CAR", count: 408 }],
     repeat_offenders: [{ vehicle_number: "FKN1", vehicle_type: "SUV", count: 12 }], ...p };
 }
@@ -39,7 +39,7 @@ describe("Dossier", () => {
     expect(screen.getByText(/12\.981/)).toBeTruthy(); // coordinates shown
     // 2 how bad / kind
     expect(screen.getByText(/99/)).toBeTruthy();
-    expect(screen.getByText(/high-volume, lighter severity/)).toBeTruthy();
+    expect(screen.getByText(/Mostly light vehicles/)).toBeTruthy();
     // 3 when
     expect(screen.getByText(/09:00–11:00/)).toBeTruthy();
     expect(screen.getByText(/Friday/)).toBeTruthy();

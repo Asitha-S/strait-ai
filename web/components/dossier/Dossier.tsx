@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import type { Hotspot } from "@/lib/types";
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 
 export interface DossierProps {
   hotspots: Hotspot[];
@@ -84,7 +85,8 @@ function Chips({ items }: { items: string[] }) {
 /* 24-bar hour-of-day intensity strip — adapted from the old Scorecard DowChart
    (7 -> 24 bars). Hottest hour reads via height; the busiest window is named in
    prose below it so color is never the sole cue. */
-function HourStrip({ values }: { values: number[] }) {
+function HourStrip({ values = [] }: { values?: number[] }) {
+  if (values.length < 24) return null;
   const max = Math.max(...values, 1e-6);
   return (
     <div
@@ -95,14 +97,56 @@ function HourStrip({ values }: { values: number[] }) {
       {values.map((v, i) => {
         const peak = v >= max;
         return (
-          <div key={i} className="flex h-full flex-1 items-end overflow-hidden rounded-[1px] bg-slate-3">
-            <div
-              className={`w-full rounded-[1px] ${peak ? "bg-accent-primary" : "bg-accent-primary/45"}`}
-              style={{ height: `${Math.max((v / max) * 100, 6)}%` }}
-            />
-          </div>
+          <Tooltip key={i}>
+            <TooltipTrigger
+              className="flex h-full flex-1 items-end overflow-hidden rounded-[1px] bg-slate-3"
+            >
+              <div
+                className={`w-full rounded-[1px] ${peak ? "bg-accent-primary" : "bg-accent-primary/45"}`}
+                style={{ height: `${Math.max((v / max) * 100, 6)}%` }}
+              />
+            </TooltipTrigger>
+            <TooltipContent side="top" align="center">
+              {String(i).padStart(2, "0")}:00 — {v.toLocaleString()} violation{v === 1 ? "" : "s"}
+            </TooltipContent>
+          </Tooltip>
         );
       })}
+    </div>
+  );
+}
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/* 7-bar day-of-week intensity strip — mirrors HourStrip. */
+function DayStrip({ values = [] }: { values?: number[] }) {
+  if (values.length < 7) return null;
+  const max = Math.max(...values, 1e-6);
+  return (
+    <div role="img" aria-label="Violation count by day of week">
+      <div className="flex h-10 items-end gap-px">
+        {values.map((v, i) => {
+          const peak = v >= max;
+          return (
+            <Tooltip key={i}>
+              <TooltipTrigger className="flex h-full flex-1 items-end overflow-hidden rounded-[1px] bg-slate-3">
+                <div
+                  className={`w-full rounded-[1px] ${peak ? "bg-accent-primary" : "bg-accent-primary/45"}`}
+                  style={{ height: `${Math.max((v / max) * 100, 6)}%` }}
+                />
+              </TooltipTrigger>
+              <TooltipContent side="top" align="center">
+                {DAYS[i]}: {v.toLocaleString()} violation{v === 1 ? "" : "s"}
+              </TooltipContent>
+            </Tooltip>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex gap-px">
+        {DAYS.map((d) => (
+          <span key={d} className="flex-1 text-center text-[10px] text-text-muted">{d}</span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -126,25 +170,30 @@ function VehicleMix({ mix }: { mix: Hotspot["vehicle_mix"] }) {
   return (
     <ul className="flex flex-col gap-1.5">
       {rows.map((v, i) => (
-        <li key={v.type} className="flex items-center gap-2">
-          <span className="w-16 shrink-0 truncate text-xs text-text-secondary">{v.type}</span>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-3">
-            <div
-              className={`h-full rounded-full ${VEHICLE_PALETTE[i] ?? "bg-slate-5"}`}
-              style={{ width: `${(v.count / total) * 100}%` }}
-            />
-          </div>
-          <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-text-primary">
-            {v.count.toLocaleString()}
-          </span>
-        </li>
+        <Tooltip key={v.type}>
+          <TooltipTrigger className="flex items-center gap-2">
+            <span className="w-16 shrink-0 truncate text-xs text-text-secondary">{v.type}</span>
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-3">
+              <div
+                className={`h-full rounded-full ${VEHICLE_PALETTE[i] ?? "bg-slate-5"}`}
+                style={{ width: `${(v.count / total) * 100}%` }}
+              />
+            </div>
+            <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-text-primary">
+              {v.count.toLocaleString()}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" align="center">
+            {v.type}: {((v.count / total) * 100).toFixed(0)}% of vehicles
+          </TooltipContent>
+        </Tooltip>
       ))}
     </ul>
   );
 }
 
 /* Forecast sparkline — a thin filled trend, distinct from the bar treatments. */
-function Sparkline({ values }: { values: number[] }) {
+function Sparkline({ values = [] }: { values?: number[] }) {
   if (values.length < 2) return null;
   const max = Math.max(...values);
   const min = Math.min(...values);
@@ -217,6 +266,7 @@ export default function Dossier({ hotspots }: DossierProps) {
       </header>
 
       <div className="flex flex-1 flex-col divide-y divide-slate-4 overflow-y-auto">
+        <TooltipProvider>
         <Block label="Location">
           <div className="flex flex-col">
             <WhereRow label="Nearest junction" value={hotspot.nearest_junction ?? "—"} />
@@ -231,48 +281,50 @@ export default function Dossier({ hotspots }: DossierProps) {
         </Block>
 
         {/* Block 2 — How bad / what kind. Impact is an inline labelled stat, not a hero number. */}
-        <Block label="Impact">
+        <Block label="Congestion Impact">
           <div className="flex items-baseline gap-4">
             <div className="flex items-baseline gap-1">
               <span className="font-mono text-xl tabular-nums text-text-primary">
                 {hotspot.cis_100.toFixed(0)}
               </span>
-              <span className="text-xs text-text-secondary">/100 impact</span>
+              <span className="text-xs text-text-secondary">/100</span>
             </div>
+            <span className="self-center text-[10px] text-text-muted">score</span>
             <div className="flex items-baseline gap-1">
               <span className="font-mono text-xl tabular-nums text-text-primary">
                 {hotspot.volume.toLocaleString()}
               </span>
-              <span className="text-xs text-text-secondary">tickets</span>
+              <span className="text-xs text-text-secondary">violations</span>
             </div>
           </div>
           <p className="text-sm text-text-secondary">{hotspot.dominant_pattern}</p>
         </Block>
 
         {/* Block 3 — When */}
-        <Block label="When">
+        <Block label="Time Patterns">
           <HourStrip values={hotspot.hour_profile} />
+          <DayStrip values={hotspot.dow_counts} />
           <div className="flex items-center justify-between text-xs">
             <span className="text-text-secondary">
-              Weekday{" "}
+              Weekday violations{" "}
               <span className="font-mono tabular-nums text-text-primary">
                 {hotspot.day_profile.weekday.toLocaleString()}
               </span>
             </span>
             <span className="text-text-secondary">
-              Weekend{" "}
+              Weekend violations{" "}
               <span className="font-mono tabular-nums text-text-primary">
                 {hotspot.day_profile.weekend.toLocaleString()}
               </span>
             </span>
           </div>
-          <p className="text-sm text-text-primary">
-            Busiest {hotspot.best_window}, worst on {hotspot.worst_day}.
+          <p className="text-sm text-text-primary" title="The 2 hours with the most violations, and the single day with the highest count">
+            Peak hours: {hotspot.best_window} &middot; Worst day: {hotspot.worst_day}
           </p>
         </Block>
 
         {/* Block 4 — What */}
-        <Block label="What">
+        <Block label="Violation Types">
           <Chips items={hotspot.top_subtypes} />
           {hotspot.vehicle_mix.length > 0 && (
             <div className="pt-1">
@@ -282,7 +334,7 @@ export default function Dossier({ hotspots }: DossierProps) {
         </Block>
 
         {/* Block 5 — Who */}
-        <Block label="Repeat offenders">
+        <Block label="Repeat Offenders">
           {repeats.length === 0 ? (
             <p className="text-sm text-text-secondary">No repeat offenders recorded here.</p>
           ) : (
@@ -293,7 +345,7 @@ export default function Dossier({ hotspots }: DossierProps) {
                   <span className="flex items-baseline gap-2 text-xs text-text-secondary">
                     {o.vehicle_type}
                     <span className="font-mono tabular-nums text-text-primary">
-                      &times;{o.count}
+                      {o.count} violations
                     </span>
                   </span>
                 </li>
@@ -303,10 +355,10 @@ export default function Dossier({ hotspots }: DossierProps) {
         </Block>
 
         {/* Block 6 — Forecast */}
-        <Block label="Forecast">
+        <Block label="Risk Forecast">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-text-primary">
-              <span className="font-mono tabular-nums">{pct(hotspot.risk_next_week)}</span> risk next week
+              <span className="font-mono tabular-nums">{pct(hotspot.risk_next_week)}</span> recurrence risk next week
             </span>
             {hotspot.anomaly_flag && (
               <span className="flex items-center gap-1.5 rounded-full border border-accent-alert/40 bg-accent-alert/10 px-2.5 py-1 text-xs font-medium text-accent-alert">
@@ -317,6 +369,7 @@ export default function Dossier({ hotspots }: DossierProps) {
           </div>
           <Sparkline values={hotspot.forecast_daily} />
         </Block>
+        </TooltipProvider>
       </div>
     </aside>
   );

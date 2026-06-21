@@ -13,7 +13,7 @@ export interface Hotspot {
   peak_share: number; junction_share: number; heavy_share: number; repeat_share: number;
   top_subtypes: string[];
   risk_next_week: number; weekly_forecast: number;
-  dow_profile: number[]; forecast_daily: number[];
+  dow_profile: number[]; dow_counts: number[]; forecast_daily: number[];
   anomaly_flag: boolean; anomaly_score: number;
   enforcement_count: number; enforcement_gap: number; gap_tier: "under" | "served" | "over";
   address: string; area: string; nearest_junction: string | null; police_station: string;

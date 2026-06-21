@@ -55,12 +55,12 @@ def _dominant_pattern(volume: int, heavy_share: float, median_volume: float) -> 
     heavy = heavy_share >= 0.5
     high_vol = volume >= median_volume
     if heavy and not high_vol:
-        return "lower-volume, heavy-vehicle severity"
+        return "Mostly heavy vehicles, fewer tickets"
     if high_vol and not heavy:
-        return "high-volume, lighter severity"
+        return "Mostly light vehicles, high ticket count"
     if heavy and high_vol:
-        return "high-volume, heavy-vehicle severity"
-    return "balanced"
+        return "Mostly heavy vehicles, high ticket count"
+    return "Mixed vehicle types and volume"
 
 
 def cell_profiles(df: pd.DataFrame) -> pd.DataFrame:

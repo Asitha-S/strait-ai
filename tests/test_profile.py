@@ -65,6 +65,6 @@ def test_repeat_offenders_per_cell():
 
 def test_dominant_pattern_heavy_vs_volume():
     out = profile.cell_profiles(_df()).set_index("cell_id")
-    assert out.loc["b", "dominant_pattern"] == "lower-volume, heavy-vehicle severity"
+    assert out.loc["b", "dominant_pattern"] == "Mostly heavy vehicles, fewer tickets"
     assert out.loc["a", "dominant_pattern"] in (
-        "high-volume, lighter severity", "balanced")
+        "Mostly light vehicles, high ticket count", "Mixed vehicle types and volume")

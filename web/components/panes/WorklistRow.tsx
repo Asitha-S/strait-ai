@@ -62,7 +62,7 @@ export default function WorklistRow({ hotspot, rank }: WorklistRowProps) {
             &middot;
           </span>
           <span>
-            best{" "}
+            peak{" "}
             <span className="font-mono text-text-primary tabular-nums">
               {hotspot.best_window}
             </span>
