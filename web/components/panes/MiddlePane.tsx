@@ -3,6 +3,8 @@
 import { useStore, type Tab } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import WorklistTab from "./WorklistTab";
+import StationsTab from "./StationsTab";
+import OffendersTab from "./OffendersTab";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "hotspots", label: "Hotspots" },
@@ -10,27 +12,14 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "offenders", label: "Offenders" },
 ];
 
-/**
- * Empty placeholder body for a tab panel. Task 10 replaces these with the
- * station-roll / offender-table bodies. An empty state that names what will
- * live here rather than a bare spinner.
- */
-function PanelPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex flex-1 items-center justify-center p-8">
-      <p className="text-sm text-text-muted">{label} list loads here.</p>
-    </div>
-  );
-}
-
 export interface MiddlePaneProps {
   data: AppData;
 }
 
 /**
  * Working-set pane scaffold. Carries the role="tablist" that switches the
- * three worklist views (Hotspots / Stations / Offenders). The panel bodies
- * are placeholders in this task; later tasks fill them.
+ * three worklist views (Hotspots / Stations / Offenders), each rendered only
+ * while active so the inactive panels stay cheap.
  */
 export default function MiddlePane({ data }: MiddlePaneProps) {
   const activeTab = useStore((s) => s.activeTab);
@@ -83,8 +72,10 @@ export default function MiddlePane({ data }: MiddlePaneProps) {
             {tab.value === activeTab ? (
               tab.value === "hotspots" ? (
                 <WorklistTab hotspots={data.hotspots} />
+              ) : tab.value === "stations" ? (
+                <StationsTab stations={data.stations} />
               ) : (
-                <PanelPlaceholder label={tab.label} />
+                <OffendersTab offenders={data.offenders} />
               )
             ) : null}
           </div>
