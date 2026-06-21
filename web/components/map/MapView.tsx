@@ -37,7 +37,8 @@ export default function MapView({ hotspots }: MapViewProps) {
 
   const activeLayer = useStore((s) => s.activeLayer);
   const selectCell = useStore((s) => s.selectCell);
-  const whatIfK = useStore((s) => s.whatIfK);
+  const planMode = useStore((s) => s.planMode);
+  const planK = useStore((s) => s.planK);
 
   // Mount MapLibre + the deck.gl overlay once. Degrades to a fallback panel
   // — rather than throwing and white-screening the whole dashboard — on
@@ -95,10 +96,13 @@ export default function MapView({ hotspots }: MapViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time mount; layers updated below
   }, []);
 
-  // Update deck.gl layers whenever hotspots or the active layer mode change.
+  // Update deck.gl layers whenever hotspots, the active layer mode, or the
+  // patrol-plan highlight (mode + top-K) change.
   useEffect(() => {
-    overlayRef.current?.setProps({ layers: buildLayers(hotspots, activeLayer, whatIfK) });
-  }, [hotspots, activeLayer, whatIfK]);
+    overlayRef.current?.setProps({
+      layers: buildLayers(hotspots, activeLayer, { active: planMode, k: planK }),
+    });
+  }, [hotspots, activeLayer, planMode, planK]);
 
   if (mapAvailable === false) {
     return (
