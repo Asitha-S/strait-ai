@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from pipeline import config
+from pipeline import config, locate, profile
 
 
 def assign_cells(df: pd.DataFrame) -> pd.DataFrame:
@@ -44,4 +44,7 @@ def aggregate_hotspots(df: pd.DataFrame) -> pd.DataFrame:
     subt = (df.explode("subtypes").groupby("cell_id")["subtypes"]
             .agg(lambda s: list(s.dropna().value_counts().head(3).index)))
     out["top_subtypes"] = out["cell_id"].map(subt).apply(lambda x: x if isinstance(x, list) else [])
-    return out.drop(columns=["_peak", "_junc", "_heavy", "_repeat"])
+    out = out.drop(columns=["_peak", "_junc", "_heavy", "_repeat"])
+    out = out.merge(locate.cell_locations(df), on="cell_id", how="left")
+    out = out.merge(profile.cell_profiles(df), on="cell_id", how="left")
+    return out
