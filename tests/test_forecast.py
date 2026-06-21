@@ -177,10 +177,12 @@ def test_anomaly_fires_on_spike_not_flat():
 def test_forecast_fields_one_row_per_cell():
     fields, metrics = forecast_fields(_df(seed=3))
     assert set(fields["cell_id"]) == {"a", "b"}
-    for col in ["risk_next_week", "weekly_forecast", "dow_profile",
+    for col in ["risk_next_week", "weekly_forecast", "dow_profile", "dow_counts",
                 "forecast_daily", "anomaly_flag", "anomaly_score"]:
         assert col in fields.columns
     assert all(len(v) == 7 for v in fields["dow_profile"])
+    assert all(len(v) == 7 for v in fields["dow_counts"])
+    assert all(isinstance(x, int) for v in fields["dow_counts"] for x in v)
 
 def test_forecast_fields_thin_cell_has_no_nulls():
     # A cell active in only one week is dropped from the weekly panel (no
@@ -197,6 +199,9 @@ def test_forecast_fields_thin_cell_has_no_nulls():
     assert row["risk_next_week"] == 0.0 and row["weekly_forecast"] == 0.0
     assert isinstance(row["dow_profile"], list) and len(row["dow_profile"]) == 7
     assert abs(sum(row["dow_profile"]) - 1.0) < 1e-9  # real profile, not discarded
+    assert isinstance(row["dow_counts"], list) and len(row["dow_counts"]) == 7
+    assert all(isinstance(x, int) for x in row["dow_counts"])
+    assert sum(row["dow_counts"]) == 3  # raw counts for the thin cell's 3 active days, not discarded
     assert isinstance(row["forecast_daily"], list) and len(row["forecast_daily"]) == 7
     assert not row["anomaly_flag"]
     assert fields.notna().all().all()  # no nulls anywhere in the artifact frame
