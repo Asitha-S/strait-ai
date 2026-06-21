@@ -10,6 +10,7 @@ import { useStore } from "../../lib/store";
 import type { Hotspot } from "../../lib/types";
 import { isWebGLAvailable } from "../../lib/webgl";
 import { buildLayers } from "./layers";
+import Legend from "./Legend";
 
 export interface MapViewProps {
   hotspots: Hotspot[];
@@ -123,11 +124,14 @@ export default function MapView({ hotspots }: MapViewProps) {
   }
 
   return (
-    <div
-      ref={containerRef}
-      role="application"
-      aria-label="Bengaluru congestion map"
-      className="absolute inset-0 size-full rounded-lg"
-    />
+    <div className="relative size-full">
+      <div
+        ref={containerRef}
+        role="application"
+        aria-label="Bengaluru congestion map"
+        className="absolute inset-0 size-full rounded-lg"
+      />
+      <Legend />
+    </div>
   );
 }

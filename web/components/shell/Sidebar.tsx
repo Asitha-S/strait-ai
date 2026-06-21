@@ -10,10 +10,10 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "forecast", label: "Forecast" },
 ];
 
-const LAYER_OPTIONS: { value: Layer; label: string }[] = [
-  { value: "impact", label: "Congestion impact" },
-  { value: "forecast", label: "Forecast risk" },
-  { value: "enforcement", label: "Enforcement load" },
+const LAYER_OPTIONS: { value: Layer; label: string; desc: string }[] = [
+  { value: "impact", label: "Congestion impact", desc: "Frequency × severity × junction × peak" },
+  { value: "forecast", label: "Forecast risk", desc: "ML-predicted recurrence (next 7 days)" },
+  { value: "enforcement", label: "Enforcement load", desc: "Ticket volume — finds enforcement gaps" },
 ];
 
 /** Section label — quiet group heading, not a tracked-uppercase eyebrow. */
@@ -161,7 +161,7 @@ export default function Sidebar({ data }: SidebarProps) {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => setLayer(option.value)}
                 onKeyDown={onLayerKeyDown}
-                className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors duration-100 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary ${
+                className={`flex items-start gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors duration-100 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary ${
                   isActive
                     ? "bg-accent-primary/15 text-accent-primary"
                     : "text-text-secondary hover:bg-slate-2 hover:text-text-primary"
@@ -169,11 +169,16 @@ export default function Sidebar({ data }: SidebarProps) {
               >
                 <span
                   aria-hidden
-                  className={`h-2 w-2 shrink-0 rounded-full ${
+                  className={`mt-[5px] h-2 w-2 shrink-0 rounded-full ${
                     isActive ? "bg-accent-primary" : "bg-slate-5"
                   }`}
                 />
-                {option.label}
+                <div className="flex flex-col">
+                  <span>{option.label}</span>
+                  <span className="text-[11px] leading-snug text-text-muted">
+                    {option.desc}
+                  </span>
+                </div>
               </button>
             );
           })}
