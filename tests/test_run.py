@@ -26,6 +26,8 @@ def _write_synthetic_csv(path, n_weeks=20, seed=3):
                     "violation_type": '["NO PARKING"]',
                     "offence_code": '["NP"]',
                     "junction_name": junc,
+                    "location": f"{i}th Main Road, Test Layout, Bengaluru, Karnataka. Pin-56000{i} (India)",
+                    "police_station": f"Station{i}",
                     "validation_status": "approved",
                 })
     pd.DataFrame(rows).to_csv(path, index=False)

@@ -12,6 +12,7 @@ from pipeline import (
     load,
     offenders,
     priority,
+    stations,
     timeseries,
     validation,
 )
@@ -34,6 +35,7 @@ def main():
     panel = forecast.build_weekly_panel(df)
     val = validation.build_validation(df, panel, metrics)
     cov = coverage.coverage_curve(hot)
+    sta = stations.build_stations(hot)
     div = gap.rank_divergence(hot)
     meta = {"generated_at": dt.datetime.now().isoformat(timespec="seconds"),
             "rows": int(len(df)), "n_hotspots": int(len(hot)),
@@ -45,7 +47,7 @@ def main():
                 "rank_stability": val["stability"]["mean_week_over_week_spearman"],
                 "peaks_at_commute": val["temporal"]["peaks_at_commute"]}}
     paths = export.write_artifacts(config.ARTIFACTS_DIR, hot, ts, kpis, off, meta,
-                                   validation=val, coverage=cov)
+                                   validation=val, coverage=cov, stations=sta)
     print(f"rows={len(df)} hotspots={len(hot)} critical={int(hot['is_critical'].sum())} "
           f"peak_hour={kpis['peak_hour']} auc={metrics['auc']} fallback={metrics['fallback']} "
           f"gap_corr={div['gap_rank_correlation']} "

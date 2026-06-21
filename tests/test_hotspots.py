@@ -15,6 +15,19 @@ def _df():
         "sev_vehicle": [2.5, 0.4, 0.4],
         "vehicle_number": ["KA01", "KA01", "KA09"],
         "subtypes": [["WRONG PARKING"], ["NO PARKING"], ["NO PARKING"]],
+        # extra columns required downstream by locate.cell_locations /
+        # profile.cell_profiles, which aggregate_hotspots now merges in.
+        "location": ["18th Main Road, Koramangala, Bengaluru, Karnataka. Pin-560068 (India)",
+                     "18th Main Road, Koramangala, Bengaluru, Karnataka. Pin-560068 (India)",
+                     "5th Cross, Indiranagar, Bengaluru, Karnataka, 560038, India"],
+        "police_station": ["Madiwala", "Madiwala", "Indiranagar"],
+        "junction_name": ["BTP044 - Sagar Theatre Junction", "BTP044 - Sagar Theatre Junction",
+                          "No Junction"],
+        "hour": [9, 18, 12],
+        "is_weekend": [False, False, True],
+        "created_ist": pd.to_datetime(["2024-01-15 09:00:00", "2024-01-15 18:00:00",
+                                       "2024-01-20 12:00:00"]),
+        "vehicle_type": ["CAR", "HGV", "SCOOTER"],
     })
 
 def test_assign_cells_groups_nearby_points():
@@ -45,6 +58,15 @@ def test_repeat_share_is_per_cell_not_global():
         "sev_vehicle": [0.4] * 6,
         "vehicle_number": ["X", "X", "X", "Y", "Y", "Y"],
         "subtypes": [["NO PARKING"]] * 6,
+        "location": ["Some Road, Bengaluru, Karnataka. Pin-560001 (India)"] * 6,
+        "police_station": ["Station"] * 6,
+        "junction_name": ["No Junction"] * 6,
+        "hour": [9, 10, 11, 12, 13, 14],
+        "is_weekend": [False] * 6,
+        "created_ist": pd.to_datetime(["2024-01-15 09:00:00", "2024-01-15 10:00:00",
+                                       "2024-01-15 11:00:00", "2024-01-16 12:00:00",
+                                       "2024-01-16 13:00:00", "2024-01-16 14:00:00"]),
+        "vehicle_type": ["CAR"] * 6,
     })
     h = aggregate_hotspots(assign_cells(df))
     assert (h[h["volume"] == 1]["repeat_share"] == 0.0).all()   # X: once per cell
@@ -59,10 +81,23 @@ def test_no_downcast_futurewarning_on_zero_impact_cell():
         "incident_impact": [0.0, 5.0], "peak_factor": [1.5, 1.5],
         "is_named_junction": [True, True], "sev_vehicle": [2.5, 2.5],
         "vehicle_number": ["KA00", "KA01"], "subtypes": [["NO PARKING"], ["NO PARKING"]],
+        "location": ["Some Road, Bengaluru, Karnataka. Pin-560001 (India)"] * 2,
+        "police_station": ["Station"] * 2,
+        "junction_name": ["BTP001 - Some Junction", "No Junction"],
+        "hour": [9, 10], "is_weekend": [False, False],
+        "created_ist": pd.to_datetime(["2024-01-15 09:00:00", "2024-01-15 10:00:00"]),
+        "vehicle_type": ["CAR", "CAR"],
     })
     with warnings.catch_warnings():
         warnings.simplefilter("error", FutureWarning)
         aggregate_hotspots(assign_cells(df))   # raises if a FutureWarning fires
+
+def test_aggregate_includes_location_and_profile():
+    out = aggregate_hotspots(assign_cells(_df()))
+    for col in ["address", "area", "nearest_junction", "police_station",
+                "context_tags", "hour_profile", "day_profile", "best_window",
+                "worst_day", "dominant_pattern", "vehicle_mix", "repeat_offenders"]:
+        assert col in out.columns
 
 def test_zero_impact_cell_yields_zero_shares_not_nan():
     df = pd.DataFrame({
@@ -70,6 +105,11 @@ def test_zero_impact_cell_yields_zero_shares_not_nan():
         "incident_impact": [0.0], "peak_factor": [1.5],
         "is_named_junction": [True], "sev_vehicle": [2.5],
         "vehicle_number": ["KA00"], "subtypes": [["NO PARKING"]],
+        "location": ["Some Road, Bengaluru, Karnataka. Pin-560001 (India)"],
+        "police_station": ["Station"], "junction_name": ["No Junction"],
+        "hour": [9], "is_weekend": [False],
+        "created_ist": pd.to_datetime(["2024-01-15 09:00:00"]),
+        "vehicle_type": ["CAR"],
     })
     h = aggregate_hotspots(assign_cells(df)).iloc[0]
     for col in ["peak_share", "junction_share", "heavy_share", "repeat_share"]:

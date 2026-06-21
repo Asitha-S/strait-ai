@@ -1,0 +1,12 @@
+{
+  "total_violations": 248371,
+  "n_critical_hotspots": 1480,
+  "peak_hour": 10,
+  "date_start": "2023-11-10",
+  "date_end": "2024-04-08",
+  "vehicle_mix": {
+    "SCOOTER": 78600,
+    "CAR": 76756,
+    "MOTOR CYCLE": 33765
+  }
+}

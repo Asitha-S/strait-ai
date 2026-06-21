@@ -1,0 +1,179 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Strait AI — credible-dark ops console design system.
+ *
+ * Direction: dark slate UI + dark map basemap, restrained palette.
+ * ONE cool primary accent (interactive/selected) + ONE warm alert accent
+ * (high-severity/urgent). No rainbow neon. Built to read like an
+ * analyst's console, not a game.
+ *
+ * Color decisions are Lab-checked for perceptual lightness/chroma
+ * monotonicity (see web/lib/design/tokens.ts for the source of truth
+ * consumed by deck.gl, and the rationale below). Hex values here MUST
+ * stay in sync with tokens.ts.
+ */
+
+:root {
+  /* ---- Dark slate background scale (elevation 0 -> 4) ---- */
+  /* Cool, blue-shifted near-black (never pure #000 — see Ch.9: pure
+     black is rare in nature, hue-shift for depth). Lab L: 3.9 -> 28.9,
+     monotonically increasing with elevation. */
+  --slate-0: #0a0e14; /* canvas: page background */
+  --slate-1: #10151d; /* surface: cards, panels */
+  --slate-2: #161c26; /* raised: popovers, active rows */
+  --slate-3: #1d2531; /* overlay: modals, tooltips */
+  --slate-4: #2a333f; /* border: hairlines, dividers */
+  --slate-5: #3a4555; /* border-strong: focus rings, active borders */
+
+  /* ---- Text ---- */
+  --text-primary: #e7ecf2; /* 16.3:1 on slate-0 */
+  --text-secondary: #8a97a8; /* 6.5:1 on slate-0 — cool gray, recedes per warm/cool depth rule */
+  --text-muted: #5a6472; /* 3.2:1 on slate-0 — low-confidence / disabled only, never body text */
+
+  /* ---- Accents: one cool primary, one warm alert (complementary pair) ---- */
+  --accent-primary: #3db7e8; /* interactive, selected, links — 8.4:1 on slate-0 */
+  --accent-primary-dim: #1d6f96; /* muted/secondary state of primary */
+  --accent-alert: #f2563d; /* high-severity, urgent, destructive — 5.7:1 on slate-0 */
+  --accent-alert-dim: #8a3326; /* muted/secondary state of alert */
+
+  /* ---- Sequential scale: congestion intensity (low -> high) ---- */
+  /* Hand-tuned in Lab space: chroma and hue progress dark-cool-teal ->
+     amber -> alert-red. Pure-L monotonicity is *not* preserved at the
+     top stop by design — this matches Colorbrewer's own YlOrRd
+     convention, where red is inherently darker in Lab than amber but
+     reads as "hottest" via hue + chroma. Verified against YlOrRd. */
+  --seq-0: #16202c;
+  --seq-1: #163c49;
+  --seq-2: #0e5a66;
+  --seq-3: #0c7a78;
+  --seq-4: #1b9b73;
+  --seq-5: #6fae3d;
+  --seq-6: #d9a53b;
+  --seq-7: #f2563d;
+
+  /* ---- Diverging scale: severity-mix (under <-> expected <-> over) ---- */
+  /* Chroma increases monotonically away from a low-chroma neutral
+     midpoint (C=8.0) toward both vivid extremes (C=32.7 cool / C=74.7
+     warm) — the defining signature of a correct diverging palette. */
+  --div-under-3: #2e76a6;
+  --div-under-2: #5c93b8;
+  --div-under-1: #8aafc2;
+  --div-mid: #7a828f;
+  --div-over-1: #c2a58a;
+  --div-over-2: #d88654;
+  --div-over-3: #f2563d;
+
+  /* ---- Low-confidence / insufficient-observation treatment ---- */
+  --confidence-muted: #3a4150;
+  --confidence-muted-fg: #6b7585;
+  --confidence-pattern-opacity: 0.45;
+
+  /* ---- Type scale (Ch.7 proportional scale, ~3:4-derived, steps skipped
+     for meaningful contrast — never <25% delta between levels) ---- */
+  --text-xs: 0.75rem; /* 12px — metadata, labels */
+  --text-sm: 0.875rem; /* 14px — secondary body */
+  --text-base: 1rem; /* 16px — body */
+  --text-lg: 1.25rem; /* 20px — section headers */
+  --text-xl: 1.625rem; /* 26px — panel titles */
+  --text-2xl: 2.125rem; /* 34px — KPI numbers */
+  --text-3xl: 2.75rem; /* 44px — hero stat */
+
+  /* ---- Motion durations (100/300/500 rule) ---- */
+  --duration-micro: 100ms; /* button press, toggle, hover */
+  --duration-standard: 300ms; /* panel open/close, tab switch */
+  --duration-complex: 500ms; /* page transitions, staggered reveals */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1); /* entries */
+  --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0); /* exits */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* toggles, position swaps */
+}
+
+@theme inline {
+  --color-slate-0: var(--slate-0);
+  --color-slate-1: var(--slate-1);
+  --color-slate-2: var(--slate-2);
+  --color-slate-3: var(--slate-3);
+  --color-slate-4: var(--slate-4);
+  --color-slate-5: var(--slate-5);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-dim: var(--accent-primary-dim);
+  --color-accent-alert: var(--accent-alert);
+  --color-accent-alert-dim: var(--accent-alert-dim);
+
+  --color-seq-0: var(--seq-0);
+  --color-seq-1: var(--seq-1);
+  --color-seq-2: var(--seq-2);
+  --color-seq-3: var(--seq-3);
+  --color-seq-4: var(--seq-4);
+  --color-seq-5: var(--seq-5);
+  --color-seq-6: var(--seq-6);
+  --color-seq-7: var(--seq-7);
+
+  --color-div-under-3: var(--div-under-3);
+  --color-div-under-2: var(--div-under-2);
+  --color-div-under-1: var(--div-under-1);
+  --color-div-mid: var(--div-mid);
+  --color-div-over-1: var(--div-over-1);
+  --color-div-over-2: var(--div-over-2);
+  --color-div-over-3: var(--div-over-3);
+
+  --color-confidence-muted: var(--confidence-muted);
+  --color-confidence-muted-fg: var(--confidence-muted-fg);
+
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono-data), "JetBrains Mono", "SF Mono", Menlo, monospace;
+
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+}
+
+* {
+  border-color: var(--slate-4);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--slate-0);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1; /* tabular numerals for stat displays */
+}
+
+/* Detail dossier slides in from the map's right edge (entry: ease-out-expo). */
+@keyframes dossier-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Respect reduced-motion preference globally. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "predictive": {
+    "auc": 0.8219,
+    "spearman": 0.5514,
+    "precision_at_20": 0.5887,
+    "baseline_auc": 0.7724,
+    "baseline_spearman": 0.465,
+    "baseline_precision_at_20": 0.5378,
+    "fallback": false
+  },
+  "temporal": {
+    "hour_curve": [5881.9, 10402.2, 14546.6, 16739.3, 16905.4, 15680.3],
+    "peak_hour": 10,
+    "peaks_at_commute": true
+  },
+  "stability": { "mean_week_over_week_spearman": 0.5374, "n_week_pairs": 12 }
+}
