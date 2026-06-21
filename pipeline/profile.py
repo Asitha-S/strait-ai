@@ -72,8 +72,6 @@ def cell_profiles(df: pd.DataFrame) -> pd.DataFrame:
         hp = _hour_profile(g["hour"])
         weekday = int((~g["is_weekend"]).sum())
         weekend = int(g["is_weekend"].sum())
-        dow_counts = g["created_ist"].dt.dayofweek.value_counts() \
-            if "created_ist" in g.columns else g["hour"].value_counts()
         # worst day-of-week from is_weekend-aware dow if present, else fallback
         if "created_ist" in g.columns:
             worst_idx = int(g["created_ist"].dt.dayofweek.value_counts().idxmax())
