@@ -3,6 +3,7 @@ import Header from "@/components/shell/Header";
 import Sidebar from "@/components/shell/Sidebar";
 import MiddlePane from "@/components/panes/MiddlePane";
 import MapView from "@/components/map/MapView";
+import Dossier from "@/components/dossier/Dossier";
 
 export interface AppShellProps {
   data: AppData;
@@ -30,6 +31,7 @@ export default function AppShell({ data }: AppShellProps) {
           className="relative flex-1 overflow-hidden bg-slate-0"
         >
           <MapView hotspots={data.hotspots} />
+          <Dossier hotspots={data.hotspots} />
         </main>
       </div>
     </div>

@@ -152,6 +152,18 @@ body {
   font-feature-settings: "tnum" 1; /* tabular numerals for stat displays */
 }
 
+/* Detail dossier slides in from the map's right edge (entry: ease-out-expo). */
+@keyframes dossier-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 /* Respect reduced-motion preference globally. */
 @media (prefers-reduced-motion: reduce) {
   *,
