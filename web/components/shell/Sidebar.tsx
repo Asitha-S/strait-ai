@@ -40,6 +40,8 @@ export interface SidebarProps {
  * the single cool accent reserved for the active/selected state.
  */
 export default function Sidebar({ data }: SidebarProps) {
+  const view = useStore((s) => s.view);
+  const setView = useStore((s) => s.setView);
   const stationFilter = useStore((s) => s.stationFilter);
   const setStation = useStore((s) => s.setStation);
   const sort = useStore((s) => s.sort);
@@ -82,6 +84,26 @@ export default function Sidebar({ data }: SidebarProps) {
       aria-label="Controls"
       className="flex w-[260px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-slate-4 bg-slate-1 px-4 py-5"
     >
+      {/* View */}
+      <div className="flex flex-col gap-2">
+        <GroupLabel id="view-label">View</GroupLabel>
+        <div role="group" aria-labelledby="view-label" className="flex rounded-md border border-slate-4 bg-slate-2 p-0.5">
+          {([["console", "Console"], ["overview", "Overview"]] as const).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              aria-pressed={view === v}
+              className={`flex-1 rounded px-2 py-1.5 text-sm font-medium transition-colors duration-100 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary ${
+                view === v ? "bg-accent-primary/15 text-accent-primary" : "text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* My station */}
       <div className="flex flex-col gap-2">
         <GroupLabel id="station-label">My station</GroupLabel>
