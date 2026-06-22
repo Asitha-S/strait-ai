@@ -31,4 +31,10 @@ describe("store", () => {
     useStore.getState().selectCell(null);
     expect(useStore.getState().selectedCellId).toBeNull();
   });
+
+  it("toggles the main view, defaulting to console", () => {
+    expect(useStore.getState().view).toBe("console");
+    useStore.getState().setView("overview");
+    expect(useStore.getState().view).toBe("overview");
+  });
 });
