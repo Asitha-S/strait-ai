@@ -27,6 +27,7 @@ function memberLayer(members: Hotspot[]) {
     getPosition: (h) => [h.lng, h.lat],
     getRadius: (h) => 40 + (h.cis_100 / 100) * 160,
     radiusUnits: "meters",
+    radiusMinPixels: 4,
     getFillColor: (h) => [...sequentialRamp(h.cis_100 / 100), 200] as [number, number, number, number],
     getLineColor: [10, 14, 20, 255],
     lineWidthMinPixels: 1,
