@@ -10,14 +10,17 @@ interface VehicleMixDonutProps {
 }
 
 /** Restrained sequential ramp (credible-dark accent, darkening per slice) —
- * not a rainbow palette. Repeats if there are more slices than colors. */
+ * not a rainbow palette. The last two stops use text-secondary-level grays
+ * rather than slate-4/5, which sit under 2:1 contrast against the slate-1
+ * panel and render as near-invisible swatches/slices. Repeats if there are
+ * more slices than colors. */
 const SEQUENTIAL_RAMP = [
   "var(--color-accent-primary)",
   "color-mix(in srgb, var(--color-accent-primary) 75%, var(--color-slate-5))",
   "var(--color-accent-primary-dim)",
   "color-mix(in srgb, var(--color-accent-primary-dim) 70%, var(--color-slate-5))",
-  "var(--color-slate-5)",
-  "var(--color-slate-4)",
+  "var(--color-text-secondary)",
+  "color-mix(in srgb, var(--color-text-secondary) 65%, var(--color-slate-1))",
 ];
 
 export default function VehicleMixDonut({ mix }: VehicleMixDonutProps) {
@@ -39,13 +42,15 @@ export default function VehicleMixDonut({ mix }: VehicleMixDonutProps) {
           {data.length} types
         </span>
       </div>
-      <PieChart data={data} innerRadius={70} padAngle={0.02} cornerRadius={2}>
-        {data.map((_, index) => (
-          <PieSlice key={data[index]?.label ?? index} index={index} />
-        ))}
-        <PieCenter defaultLabel="Total" formatOptions={{ notation: "standard" }} />
-      </PieChart>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-text-secondary)">
+      <div className="mx-auto max-w-[240px]">
+        <PieChart data={data} innerRadius={70} padAngle={0.02} cornerRadius={2}>
+          {data.map((_, index) => (
+            <PieSlice key={data[index]?.label ?? index} index={index} />
+          ))}
+          <PieCenter defaultLabel="Total" formatOptions={{ notation: "standard" }} />
+        </PieChart>
+      </div>
+      <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-(--color-text-secondary)">
         {data.map((d) => (
           <li key={d.label} className="flex items-center gap-1.5">
             <span

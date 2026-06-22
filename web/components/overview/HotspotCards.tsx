@@ -23,10 +23,10 @@ export default function HotspotCards({ hotspots }: HotspotCardsProps) {
           key={h.cell_id}
           type="button"
           onClick={() => { selectCell(h.cell_id); setView("console"); }}
-          className="flex flex-col gap-1 rounded-lg border border-slate-4 bg-slate-1 px-3 py-3 text-left transition-colors duration-100 ease-in-out hover:border-slate-5 hover:bg-slate-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary motion-reduce:transition-none"
+          className="flex flex-col gap-1.5 rounded-lg border border-slate-4 bg-slate-1 px-3 py-3.5 text-left transition-colors duration-100 ease-in-out hover:border-slate-5 hover:bg-slate-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary motion-reduce:transition-none"
         >
           <span className="truncate text-sm font-medium text-text-primary">{placeName(h)}</span>
-          <span className="font-mono text-xs text-text-secondary">CIS {Math.round(h.cis_100)}</span>
+          <span className="font-mono text-xs tabular-nums text-text-secondary">CIS {Math.round(h.cis_100)}</span>
         </button>
       ))}
     </div>

@@ -16,8 +16,10 @@ export default function KpiRow({ kpis, stationCount }: KpiRowProps) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {tiles.map((t) => (
-        <div key={t.label} className="flex flex-col gap-1 rounded-lg border border-slate-4 bg-slate-1 px-4 py-3">
-          <span className={`font-mono text-2xl font-semibold ${t.accent ? "text-accent-alert" : "text-text-primary"}`}>
+        <div key={t.label} className="flex flex-col gap-1.5 rounded-lg border border-slate-4 bg-slate-1 px-4 py-4">
+          <span
+            className={`truncate font-mono text-2xl font-semibold tabular-nums ${t.accent ? "text-accent-alert" : "text-text-primary"}`}
+          >
             {t.value}
           </span>
           <span className="text-xs text-text-secondary">{t.label}</span>
