@@ -6,7 +6,7 @@ function h(p: Partial<Hotspot>): Hotspot {
   return { cell_id: "x", lat: 12.9, lng: 77.6, volume: 10, cis_raw: 1, cis_100: 50,
     is_critical: false, priority: 1, peak_share: 0, junction_share: 0, heavy_share: 0,
     repeat_share: 0, top_subtypes: [], risk_next_week: 0.5, weekly_forecast: 0,
-    dow_profile: [], forecast_daily: [], anomaly_flag: false, anomaly_score: 0,
+    dow_profile: [], dow_counts: [], forecast_daily: [], anomaly_flag: false, anomaly_score: 0,
     enforcement_count: 5, enforcement_gap: 0, gap_tier: "served", address: "", area: "",
     nearest_junction: null, police_station: "PS", context_tags: [], hour_profile: [],
     day_profile: { weekday: 0, weekend: 0 }, best_window: "", worst_day: "",

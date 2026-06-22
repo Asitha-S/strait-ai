@@ -12,7 +12,7 @@ const data = {
   coverage: { curve: [], total_impact: 0, n_cells: 0, curve_max_k: 0, curve_max_coverage: 0, curve_truncated: false, headline: { k: 0, coverage: 0, target: 0, k_for_target: 0 } },
   meta: {} as AppData["meta"],
   validation: {} as AppData["validation"],
-  timeseries: [],
+  timeseries: [], stationForecast: [], stationWeekly: [],
 } as AppData;
 
 const initial = useStore.getState();
