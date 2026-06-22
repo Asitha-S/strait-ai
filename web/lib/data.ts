@@ -6,6 +6,8 @@ import type {
   Meta,
   Offender,
   Station,
+  StationForecast,
+  StationWeekly,
   TimeseriesRow,
   Validation,
 } from "./types";
@@ -21,6 +23,8 @@ const ARTIFACT_NAMES = [
   "hotspot_timeseries",
   "repeat_offenders",
   "stations",
+  "station_forecast",
+  "station_weekly",
 ] as const;
 
 type ArtifactName = (typeof ARTIFACT_NAMES)[number];
@@ -52,6 +56,8 @@ interface RawParts {
   hotspot_timeseries: unknown;
   repeat_offenders: unknown;
   stations: unknown;
+  station_forecast: unknown;
+  station_weekly: unknown;
 }
 
 /** Pure assembly of fetched, untyped JSON blobs into the AppData shape. */
@@ -65,6 +71,8 @@ export function assembleAppData(parts: RawParts): AppData {
     timeseries: parts.hotspot_timeseries as TimeseriesRow[],
     offenders: parts.repeat_offenders as Offender[],
     stations: parts.stations as Station[],
+    stationForecast: parts.station_forecast as StationForecast[],
+    stationWeekly: parts.station_weekly as StationWeekly[],
   };
 }
 
@@ -73,21 +81,15 @@ export interface LoadAllOptions {
   fetchJson?: FetchJson;
 }
 
-/** Loads all 8 precomputed artifacts and assembles them into AppData. Throws with a clear, per-artifact message on failure. */
+/** Loads all 10 precomputed artifacts and assembles them into AppData. Throws with a clear, per-artifact message on failure. */
 export async function loadAll(opts: LoadAllOptions = {}): Promise<AppData> {
   const fetchJson = opts.fetchJson ?? defaultFetchJson;
 
-  const [hotspots, meta, validation, coverage, city_kpis, hotspot_timeseries, repeat_offenders, stations] =
+  const [hotspots, meta, validation, coverage, city_kpis, hotspot_timeseries, repeat_offenders, stations, station_forecast, station_weekly] =
     await Promise.all(ARTIFACT_NAMES.map((name) => loadArtifact(name, fetchJson)));
 
   return assembleAppData({
-    hotspots,
-    meta,
-    validation,
-    coverage,
-    city_kpis,
-    hotspot_timeseries,
-    stations,
-    repeat_offenders,
+    hotspots, meta, validation, coverage, city_kpis, hotspot_timeseries, stations, repeat_offenders,
+    station_forecast, station_weekly,
   });
 }

@@ -52,4 +52,12 @@ export interface CityKpis {
 }
 export interface TimeseriesRow { cell_id: string; hour: number; day_type: "weekday" | "weekend"; count: number; impact: number; }
 export interface Offender { vehicle_number: string; violations: number; n_hotspots: number; vehicle_type: string; lat: number; lng: number; }
-export interface AppData { hotspots: Hotspot[]; meta: Meta; validation: Validation; coverage: Coverage; kpis: CityKpis; timeseries: TimeseriesRow[]; offenders: Offender[]; stations: Station[]; }
+export interface StationForecast {
+  name: string;
+  expected_count: number; count_lo: number; count_hi: number;
+  expected_impact: number; impact_lo: number; impact_hi: number;
+  n_weeks: number; fallback: boolean;
+}
+export interface StationWeeklyPoint { week: string; count: number; impact: number; }
+export interface StationWeekly { name: string; weeks: StationWeeklyPoint[]; }
+export interface AppData { hotspots: Hotspot[]; meta: Meta; validation: Validation; coverage: Coverage; kpis: CityKpis; timeseries: TimeseriesRow[]; offenders: Offender[]; stations: Station[]; stationForecast: StationForecast[]; stationWeekly: StationWeekly[]; }

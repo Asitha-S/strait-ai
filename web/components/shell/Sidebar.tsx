@@ -6,6 +6,7 @@ import type { AppData } from "@/lib/types";
 const NAV: { id: View; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "hotspots", label: "Hotspots" },
+  { id: "forecast", label: "Forecast" },
 ];
 
 export interface SidebarProps { data: AppData; }

@@ -11,7 +11,7 @@ const data = {
   hotspots: [], meta: {} as AppData["meta"],
   validation: { temporal: { hour_curve: Array(24).fill(0), peak_hour: 10, peaks_at_commute: true } } as AppData["validation"],
   coverage: { curve: [] } as unknown as AppData["coverage"],
-  kpis: {} as AppData["kpis"], timeseries: [], offenders: [], stations: [],
+  kpis: {} as AppData["kpis"], timeseries: [], offenders: [], stations: [], stationForecast: [], stationWeekly: [],
 } as AppData;
 
 const initial = useStore.getState();
