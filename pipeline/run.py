@@ -40,7 +40,7 @@ def main():
     cov = coverage.coverage_curve(hot)
     sta = stations.build_stations(hot)
     sf_model_out = os.path.join(config.ROOT, "models", "station_forecast.joblib")
-    station_fc, sf_metrics = station_forecast.train_forecast(df, model_out=sf_model_out)
+    station_fc, sf_metrics, station_weekly = station_forecast.train_forecast(df, model_out=sf_model_out)
     div = gap.rank_divergence(hot)
     meta = {"generated_at": dt.datetime.now().isoformat(timespec="seconds"),
             "rows": int(len(df)), "n_hotspots": int(len(hot)),
@@ -54,7 +54,7 @@ def main():
                 "peaks_at_commute": val["temporal"]["peaks_at_commute"]}}
     paths = export.write_artifacts(config.ARTIFACTS_DIR, hot, ts, kpis, off, meta,
                                    validation=val, coverage=cov, stations=sta,
-                                   station_forecast=station_fc)
+                                   station_forecast=station_fc, station_weekly=station_weekly)
     print(f"rows={len(df)} hotspots={len(hot)} critical={int(hot['is_critical'].sum())} "
           f"peak_hour={kpis['peak_hour']} auc={metrics['auc']} fallback={metrics['fallback']} "
           f"gap_corr={div['gap_rank_correlation']} "

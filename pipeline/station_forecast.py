@@ -22,6 +22,28 @@ def _week_key(dates: pd.Series) -> pd.Series:
     return (d - pd.to_timedelta(d.dt.dayofweek, unit="D")).dt.normalize()
 
 
+def build_weekly_series(df: pd.DataFrame) -> list:
+    """Per-station weekly count+impact series for the Forecast page trajectory.
+    Re-aggregates from raw (keeps EVERY week, unlike build_station_panel which
+    drops the last unlabeled week). Weeks ascending, ISO date strings."""
+    if len(df) == 0:
+        return []
+    d = df.copy()
+    d["week"] = _week_key(d["date"])
+    g = (d.groupby(["police_station", "week"])
+         .agg(count=("incident_impact", "size"), impact=("incident_impact", "sum"))
+         .reset_index()
+         .sort_values(["police_station", "week"]))
+    out = []
+    for name, grp in g.groupby("police_station", sort=True):
+        weeks = [{"week": w.strftime("%Y-%m-%d"),
+                  "count": int(c),
+                  "impact": round(float(im), 1)}
+                 for w, c, im in zip(grp["week"], grp["count"], grp["impact"], strict=False)]
+        out.append({"name": str(name), "weeks": weeks})
+    return out
+
+
 def build_station_panel(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
     d["week"] = _week_key(d["date"])
@@ -194,7 +216,7 @@ def _base_rate_fallback(df, reason):
                        "fallback": True})
     metrics = {"count": None, "impact": None, "coverage_count": None, "coverage_impact": None,
                "fallback": True, "fallback_reason": reason}
-    return fc, metrics
+    return fc, metrics, build_weekly_series(df)
 
 
 def train_forecast(df: pd.DataFrame, model_out: str | None = None):
@@ -237,4 +259,4 @@ def train_forecast(df: pd.DataFrame, model_out: str | None = None):
     metrics = {"count": _clean(m_count), "impact": _clean(m_impact),
                "coverage_count": round(cov_c, 3), "coverage_impact": round(cov_i, 3),
                "fallback": False, "fallback_reason": None}
-    return fc, metrics
+    return fc, metrics, build_weekly_series(df)

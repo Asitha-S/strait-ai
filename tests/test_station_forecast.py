@@ -90,7 +90,7 @@ def test_fit_point_predicts_in_original_units():
 
 
 def test_train_forecast_outputs_per_station_with_intervals():
-    fc, metrics = sf.train_forecast(_forecastable_df())
+    fc, metrics, _weekly = sf.train_forecast(_forecastable_df())
     assert len(fc) == 6  # one per station
     r = fc[0]
     for k in ["name", "expected_count", "count_lo", "count_hi",
@@ -102,14 +102,51 @@ def test_train_forecast_outputs_per_station_with_intervals():
 
 def test_train_forecast_interval_coverage_near_80pct():
     # the metrics report empirical coverage; on backtest it should be ~0.8
-    _, metrics = sf.train_forecast(_forecastable_df(n_weeks=22, n_stations=10))
+    _, metrics, _weekly = sf.train_forecast(_forecastable_df(n_weeks=22, n_stations=10))
     assert 0.6 <= metrics["coverage_count"] <= 0.95
 
 
 def test_train_forecast_falls_back_when_too_few_weeks():
     tiny = _forecastable_df(n_weeks=5, n_stations=3)  # < STATION_FC_MIN_WEEKS
-    fc, metrics = sf.train_forecast(tiny)
+    fc, metrics, _weekly = sf.train_forecast(tiny)
     assert metrics["fallback"] is True
     assert all(r["fallback"] for r in fc)
     # fallback still produces usable numbers
     assert all(r["expected_count"] >= 0 for r in fc)
+
+
+def test_build_weekly_series_shape_and_ordering():
+    df = _forecastable_df(n_weeks=12, n_stations=4)
+    series = sf.build_weekly_series(df)
+    # one entry per station, each with a name and an ascending weeks list
+    assert isinstance(series, list) and len(series) == 4
+    s0 = series[0]
+    assert set(s0.keys()) == {"name", "weeks"}
+    assert isinstance(s0["name"], str)
+    weeks = s0["weeks"]
+    assert len(weeks) >= 8
+    assert set(weeks[0].keys()) == {"week", "count", "impact"}
+    # week is an ISO date string YYYY-MM-DD, ascending
+    iso = [w["week"] for w in weeks]
+    assert iso == sorted(iso)
+    assert all(len(w["week"]) == 10 and w["week"][4] == "-" for w in weeks)
+    assert isinstance(weeks[0]["count"], int)
+    assert isinstance(weeks[0]["impact"], float)
+
+
+def test_train_forecast_returns_weekly_series_third():
+    df = _forecastable_df(n_weeks=22, n_stations=6)
+    result = sf.train_forecast(df)
+    assert len(result) == 3
+    _fc, _metrics, weekly = result
+    assert isinstance(weekly, list) and len(weekly) == 6
+    assert "weeks" in weekly[0]
+
+
+def test_train_forecast_fallback_also_returns_weekly():
+    df = _forecastable_df(n_weeks=5, n_stations=3)  # < STATION_FC_MIN_WEEKS -> fallback
+    result = sf.train_forecast(df)
+    assert len(result) == 3
+    _fc, metrics, weekly = result
+    assert metrics["fallback"] is True
+    assert isinstance(weekly, list)

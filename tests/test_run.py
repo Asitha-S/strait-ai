@@ -48,7 +48,7 @@ def test_run_main_writes_valid_artifacts(tmp_path, monkeypatch):
         run.main()
 
     expected = ["hotspots.json", "hotspot_timeseries.json", "repeat_offenders.json",
-                "city_kpis.json", "meta.json", "validation.json", "coverage.json", "station_forecast.json"]
+                "city_kpis.json", "meta.json", "validation.json", "coverage.json", "station_forecast.json", "station_weekly.json"]
     for name in expected:
         assert (art_dir / name).exists(), f"missing artifact: {name}"
 

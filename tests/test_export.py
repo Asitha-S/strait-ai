@@ -45,3 +45,15 @@ def test_write_artifacts_writes_station_forecast(tmp_path):
     paths = export.write_artifacts(str(tmp_path), hot, ts, {"x": 1}, off, {"y": 2},
                                    station_forecast=[{"name": "A", "expected_count": 10.0}])
     assert any(p.endswith("station_forecast.json") for p in paths)
+
+
+def test_write_artifacts_includes_station_weekly(tmp_path):
+    from pipeline.export import write_artifacts
+    hot = pd.DataFrame([{"cell_id": "c1", "volume": 1}])
+    weekly = [{"name": "S1", "weeks": [{"week": "2023-11-06", "count": 3, "impact": 4.0}]}]
+    written = write_artifacts(str(tmp_path), hot, hot, {}, hot, {}, station_weekly=weekly)
+    names = {p.split("/")[-1] for p in written}
+    assert "station_weekly.json" in names
+    import json
+    with open(tmp_path / "station_weekly.json") as f:
+        assert json.load(f) == weekly
