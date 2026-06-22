@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useStore } from "@/lib/store";
 import type { Hotspot } from "@/lib/types";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
+import TemperamentBadge from "./TemperamentBadge";
 
 export interface DossierProps {
   hotspots: Hotspot[];
@@ -298,6 +299,31 @@ export default function Dossier({ hotspots }: DossierProps) {
           </div>
           <p className="text-sm text-text-secondary">{hotspot.dominant_pattern}</p>
         </Block>
+
+        {/* Block 2b — Temperament: what KIND of problem (time-shape), and the action it implies.
+            Two cells with the same impact above can land here with opposite prescriptions. */}
+        {hotspot.temperament && (
+          <Block label="Temperament">
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <TemperamentBadge value={hotspot.temperament} />
+                <span className="text-xs text-text-secondary">
+                  active{" "}
+                  <span className="font-mono tabular-nums text-text-primary">
+                    {hotspot.active_weeks ?? 0}
+                  </span>{" "}
+                  wk · persistence{" "}
+                  <span className="font-mono tabular-nums text-text-primary">
+                    {pct(hotspot.persistence ?? 0)}
+                  </span>
+                </span>
+              </div>
+              {hotspot.prescription && (
+                <p className="text-sm leading-snug text-text-secondary">{hotspot.prescription}</p>
+              )}
+            </div>
+          </Block>
+        )}
 
         {/* Block 3 — When */}
         <Block label="Time Patterns">

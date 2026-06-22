@@ -49,6 +49,6 @@ describe("roving-tabindex keyboard navigation (ARIA-APG)", () => {
     expect(useStore.getState().activeLayer).toBe("impact");
 
     await user.keyboard("{End}");
-    expect(useStore.getState().activeLayer).toBe("enforcement");
+    expect(useStore.getState().activeLayer).toBe("temperament");
   });
 });

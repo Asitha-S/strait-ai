@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 export type Tab = "hotspots" | "stations" | "offenders";
 export type SortKey = "impact" | "volume" | "worsening" | "forecast";
-export type Layer = "impact" | "forecast" | "enforcement";
+export type Layer = "impact" | "forecast" | "enforcement" | "temperament";
 
 interface StoreState {
   activeTab: Tab;

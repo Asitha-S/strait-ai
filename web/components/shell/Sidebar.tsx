@@ -14,6 +14,7 @@ const LAYER_OPTIONS: { value: Layer; label: string; desc: string }[] = [
   { value: "impact", label: "Congestion impact", desc: "Frequency × severity × junction × peak" },
   { value: "forecast", label: "Forecast risk", desc: "ML-predicted recurrence (next 7 days)" },
   { value: "enforcement", label: "Enforcement load", desc: "Ticket volume — finds enforcement gaps" },
+  { value: "temperament", label: "Temperament", desc: "Chronic / flare / emerging — the time-shape, not the height" },
 ];
 
 /** Section label — quiet group heading, not a tracked-uppercase eyebrow. */

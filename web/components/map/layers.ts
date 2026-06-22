@@ -4,6 +4,7 @@ import type { Layer } from "../../lib/store";
 import type { Hotspot } from "../../lib/types";
 import { topKCells } from "../../lib/patrol";
 import { sequentialRamp, ACCENT, hexToRgba, type RGBA } from "../../lib/design/tokens";
+import { TEMPERAMENT, temperamentOf } from "../../lib/temperament";
 
 const MIN_RADIUS_M = 40;
 const MAX_RADIUS_M = 160;
@@ -22,6 +23,9 @@ function metric(layer: Layer, d: Hotspot, maxEnforcement: number): number {
       return clamp01(d.risk_next_week);
     case "enforcement":
       return maxEnforcement > 0 ? clamp01(d.enforcement_count / maxEnforcement) : 0;
+    case "temperament":
+      // Color is categorical; radius still encodes impact so size = severity.
+      return clamp01(d.cis_100 / 100);
   }
 }
 
@@ -43,6 +47,10 @@ function buildBaseLayer(layer: Layer, hotspots: Hotspot[]): DeckLayer {
       return MIN_RADIUS_M + t * (MAX_RADIUS_M - MIN_RADIUS_M);
     },
     getFillColor: (d) => {
+      if (layer === "temperament") {
+        const [r, g, b] = TEMPERAMENT[temperamentOf(d.temperament)].rgb;
+        return [r, g, b, 230];
+      }
       const t = metric(layer, d, maxEnforcement);
       const [r, g, b] = sequentialRamp(t);
       return [r, g, b, 230];
