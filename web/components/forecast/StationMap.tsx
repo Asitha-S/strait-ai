@@ -20,16 +20,24 @@ const BASEMAP_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/sty
 const BENGALURU_CENTER: [number, number] = [77.59, 12.97];
 const INITIAL_ZOOM = 11;
 
+// Match the Hotspots map (components/map/layers.ts): same meters scale AND the
+// same pixel cap. Without radiusMaxPixels the meter-radii balloon when fitBounds
+// zooms into a tight cluster, producing giant overlapping blobs.
+const MIN_RADIUS_M = 40;
+const MAX_RADIUS_M = 160;
+const OUTLINE: [number, number, number, number] = [231, 236, 242, 60]; // faint text-primary outline
+
 function memberLayer(members: Hotspot[]) {
   return new ScatterplotLayer<Hotspot>({
     id: "station-members",
     data: members,
     getPosition: (h) => [h.lng, h.lat],
-    getRadius: (h) => 40 + (h.cis_100 / 100) * 160,
+    getRadius: (h) => MIN_RADIUS_M + (h.cis_100 / 100) * (MAX_RADIUS_M - MIN_RADIUS_M),
     radiusUnits: "meters",
-    radiusMinPixels: 4,
-    getFillColor: (h) => [...sequentialRamp(h.cis_100 / 100), 200] as [number, number, number, number],
-    getLineColor: [10, 14, 20, 255],
+    radiusMinPixels: 3,
+    radiusMaxPixels: 40,
+    getFillColor: (h) => [...sequentialRamp(h.cis_100 / 100), 230] as [number, number, number, number],
+    getLineColor: OUTLINE,
     lineWidthMinPixels: 1,
     stroked: true,
     pickable: false,
@@ -93,7 +101,7 @@ export default function StationMap({ hotspots }: StationMapProps) {
         [Math.min(...lngs), Math.min(...lats)],
         [Math.max(...lngs), Math.max(...lats)],
       ];
-      mapRef.current.fitBounds(bounds, { padding: 60, maxZoom: 14, duration: 600 });
+      mapRef.current.fitBounds(bounds, { padding: 80, maxZoom: 13, duration: 600 });
     }
   }, [hotspots, selectedStation]);
 
