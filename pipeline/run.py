@@ -13,6 +13,7 @@ from pipeline import (
     offenders,
     priority,
     stations,
+    temperament,
     timeseries,
     validation,
 )
@@ -23,6 +24,7 @@ def main():
     df = enrich.enrich(df)
     df = hotspots.assign_cells(df)
     hot = hotspots.aggregate_hotspots(df)
+    hot = hot.merge(temperament.temperament(df), on="cell_id", how="left")
     ts = timeseries.hotspot_timeseries(df)
     kpis = timeseries.city_kpis(df, hot)
     off = offenders.repeat_offenders(df)

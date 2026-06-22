@@ -1,3 +1,5 @@
+import type { Temperament } from "./temperament";
+
 export interface VehicleMixEntry { type: string; count: number; }
 export interface CellOffender { vehicle_number: string; vehicle_type: string; count: number; }
 export interface DayProfile { weekday: number; weekend: number; }
@@ -20,6 +22,9 @@ export interface Hotspot {
   context_tags: string[];
   hour_profile: number[]; day_profile: DayProfile; best_window: string; worst_day: string;
   dominant_pattern: string; vehicle_mix: VehicleMixEntry[]; repeat_offenders: CellOffender[];
+  // Hotspot Temperament Atlas — time-shape of the weekly enforcement series.
+  temperament?: Temperament; persistence?: number; burstiness?: number;
+  trend_slope?: number; active_weeks?: number; prescription?: string;
 }
 export interface Meta {
   generated_at: string; rows: number; n_hotspots: number;

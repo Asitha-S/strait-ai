@@ -81,3 +81,13 @@ COVERAGE_RANK_COL = "priority"   # cells patrolled in this order
 COVERAGE_MAX_K = 300             # cap stored curve length (patrols beyond this are unrealistic)
 COVERAGE_HEADLINE_K = 20         # headline: % impact covered by deploying this many patrols
 COVERAGE_HEADLINE_TARGET = 0.5   # headline: patrols needed to cover this fraction of impact
+
+# --- Hotspot temperament (time-shape of the weekly ENFORCEMENT series) ---
+# Classifies each cell by the SHAPE of its weekly ticketing-impact series, not
+# its height: chronic (persistent) / flare (concentrated) / emerging (rising) /
+# dormant (too sparse to characterize). Thresholds calibrated on the real data.
+TEMPERAMENT_MIN_ACTIVE_WEEKS = 6       # need >= this many active weeks to characterize (else dormant)
+TEMPERAMENT_FLARE_CONCENTRATION = 0.6  # top-2 weeks hold >= this share of impact -> flare
+TEMPERAMENT_EMERGING_SLOPE_FRAC = 0.05 # Theil-Sen slope > frac * mean-weekly-impact -> emerging
+                                       # (calibrated on real data: chronic 901 / flare 385 / emerging 72 / dormant 6039)
+TEMPERAMENT_CHRONIC_PERSISTENCE = 0.5  # active in >= this share of all weeks -> chronic
