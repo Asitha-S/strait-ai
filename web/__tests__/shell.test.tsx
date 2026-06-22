@@ -21,7 +21,7 @@ const initial = useStore.getState();
 beforeEach(() => useStore.setState(initial, true));
 
 describe("AppShell view toggle", () => {
-  it("shows the console by default", () => {
+  it("shows the hotspots page by default (the map renders)", () => {
     render(<AppShell data={data} />);
     expect(screen.getByTestId("map")).toBeTruthy();
     expect(screen.queryByTestId("overview")).toBeNull();

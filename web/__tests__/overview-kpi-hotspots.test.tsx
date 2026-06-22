@@ -27,11 +27,11 @@ describe("KpiRow", () => {
 });
 
 describe("HotspotCards", () => {
-  it("lists place-named cards and a click jumps to the console with the cell selected", () => {
+  it("lists place-named cards and a click jumps into the Hotspots page with the cell selected", () => {
     render(<HotspotCards hotspots={hotspots} />);
     const card = screen.getByRole("button", { name: /Koramangala/ });
     fireEvent.click(card);
-    expect(useStore.getState().view).toBe("console");
+    expect(useStore.getState().view).toBe("hotspots");
     expect(useStore.getState().selectedCellId).toBe("a");
   });
 });

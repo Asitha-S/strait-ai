@@ -88,7 +88,7 @@ export default function Sidebar({ data }: SidebarProps) {
       <div className="flex flex-col gap-2">
         <GroupLabel id="view-label">View</GroupLabel>
         <div role="group" aria-labelledby="view-label" className="flex rounded-md border border-slate-4 bg-slate-2 p-0.5">
-          {([["console", "Console"], ["overview", "Overview"]] as const).map(([v, label]) => (
+          {([["hotspots", "Hotspots"], ["overview", "Overview"]] as const).map(([v, label]) => (
             <button
               key={v}
               type="button"

@@ -15,9 +15,9 @@ export interface AppShellProps {
 
 /**
  * App frame: Header on top, then the Sidebar control-rail and a body that is
- * EITHER the three-pane operational console OR the Overview page, chosen by
- * store.view (toggled from the Sidebar). The console is the default; Overview
- * is a sibling view. The Sidebar stays mounted across both.
+ * EITHER the Overview page OR the Hotspots console body, chosen by store.view
+ * (default hotspots, toggled from the Sidebar). The Sidebar stays mounted
+ * across both.
  */
 export default function AppShell({ data }: AppShellProps) {
   const view = useStore((s) => s.view);

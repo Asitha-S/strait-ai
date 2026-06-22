@@ -3,7 +3,7 @@ import { create } from "zustand";
 export type Tab = "hotspots" | "stations" | "offenders";
 export type SortKey = "impact" | "volume" | "worsening" | "forecast";
 export type Layer = "impact" | "forecast" | "enforcement" | "temperament";
-export type View = "console" | "overview";
+export type View = "overview" | "hotspots";
 
 interface StoreState {
   activeTab: Tab;
@@ -39,7 +39,7 @@ export const useStore = create<StoreState>((set) => ({
   selectedCellId: null,
   planMode: false,
   planK: 20,
-  view: "console",
+  view: "hotspots",
   setTab: (activeTab) => set({ activeTab }),
   // selecting a station scopes the worklist, so jump back to the worklist tab
   setStation: (stationFilter) => set({ stationFilter, activeTab: "hotspots" }),
