@@ -60,3 +60,24 @@ def test_cluster_unique_finds_two_blobs_and_noise(monkeypatch):
     n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
     assert n_clusters == 2
     assert labels[-1] == -1 and labels[-2] == -1   # the two far points are noise
+
+
+def test_gi_star_flags_concentrated_cluster():
+    # cluster 0 holds a huge share of total weight; cluster 1 is average -> 0 should be significant
+    labels = np.array([0, 0, 0, 1, 1, 1, -1])
+    weight = np.array([300.0, 280.0, 290.0, 5.0, 6.0, 4.0, 1.0])
+    out = cluster.gi_star(labels, weight)
+    assert set(out.keys()) == {0, 1}            # noise (-1) excluded
+    z0, sig0 = out[0]
+    z1, sig1 = out[1]
+    assert z0 > z1                               # the concentrated cluster scores higher
+    assert sig0 is True                          # and is significant at 95%
+    assert isinstance(sig1, bool)
+
+
+def test_gi_star_uniform_not_significant():
+    labels = np.array([0, 0, 1, 1, 2, 2])
+    weight = np.ones(6) * 10.0                   # perfectly uniform
+    out = cluster.gi_star(labels, weight)
+    assert all(abs(z) < 1.96 for z, _ in out.values())
+    assert all(sig is False for _, sig in out.values())

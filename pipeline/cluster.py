@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+from scipy.stats import norm
 from sklearn.cluster import HDBSCAN
 
 from pipeline import config
@@ -51,3 +52,26 @@ def cluster_unique(ux: np.ndarray, uy: np.ndarray) -> np.ndarray:
                     min_samples=config.CLUSTER_MIN_SAMPLES,
                     copy=False)
     return model.fit_predict(coords)
+
+
+def gi_star(labels: np.ndarray, weight: np.ndarray) -> dict:
+    """Getis-Ord Gi* per cluster: standardize each cluster's summed weight against the global
+    distribution of point weights. Returns {label: (z, is_significant)} for non-noise labels."""
+    labels = np.asarray(labels)
+    weight = np.asarray(weight, dtype=float)
+    n = len(weight)
+    xbar = weight.mean()
+    s = weight.std(ddof=0)
+    z_crit = float(norm.ppf(1 - (1 - config.GI_SIGNIFICANCE) / 2))  # two-sided
+    out = {}
+    for lab in sorted(set(labels.tolist())):
+        if lab == -1:
+            continue
+        members = labels == lab
+        wi = int(members.sum())
+        sum_w = weight[members].sum()
+        # Gi* z-score (Ord & Getis 1995), neighborhood = the cluster's own members:
+        denom = s * np.sqrt((n * wi - wi * wi) / (n - 1)) if (n > 1 and s > 0) else 0.0
+        z = float((sum_w - xbar * wi) / denom) if denom > 0 else 0.0
+        out[int(lab)] = (z, bool(abs(z) >= z_crit))
+    return out
