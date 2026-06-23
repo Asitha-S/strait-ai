@@ -2,7 +2,6 @@
 
 import { LineChart, Line } from "@/components/charts/line-chart";
 import { Grid } from "@/components/charts/grid";
-import { XAxis } from "@/components/charts/x-axis";
 import { ChartTooltip } from "@/components/charts/tooltip";
 
 interface HourlyTrendChartProps {
@@ -14,6 +13,9 @@ interface HourlyTrendChartProps {
 
 /** A fixed reference day used only to satisfy the chart's Date-based x-scale. */
 const REFERENCE_DAY = new Date(2024, 0, 1);
+
+/** Hours labelled under the chart (the x-axis reads hour-of-day, not a date). */
+const AXIS_HOURS = [0, 4, 8, 12, 16, 20, 23];
 
 function toHourLabel(hour: number): string {
   return hour.toString().padStart(2, "0");
@@ -58,13 +60,19 @@ export default function HourlyTrendChart({ weekday, weekend }: HourlyTrendChartP
           </span>
         </span>
       </div>
-      <LineChart data={data} xDataKey="date" aspectRatio="2.5 / 1">
+      <LineChart data={data} xDataKey="date" aspectRatio="2.5 / 1" margin={{ top: 16, right: 16, bottom: 8, left: 16 }}>
         <Grid horizontal stroke="var(--color-slate-4)" strokeOpacity={0.5} />
         <Line dataKey="weekend" stroke="var(--color-slate-5)" strokeWidth={2} showMarkers={false} />
         <Line dataKey="weekday" stroke="var(--color-accent-primary)" strokeWidth={2.5} showMarkers={false} />
-        <XAxis numTicks={6} />
         <ChartTooltip />
       </LineChart>
+      {/* Hour-of-day axis (the chart's time-scale spans 00:00–23:00 on one reference day,
+          so we label hours, not the date the scale is built on). */}
+      <div className="mt-1 flex justify-between px-4 font-mono text-[10px] tabular-nums text-(--color-text-secondary)">
+        {AXIS_HOURS.map((h) => (
+          <span key={h}>{toHourLabel(h)}</span>
+        ))}
+      </div>
       <p className="mt-2 text-xs leading-snug text-(--color-text-secondary)">
         Recorded violations cluster in the morning &mdash; peaking around {toHourLabel(wdPeak)}:00 &mdash;
         and taper off after midday, reflecting when enforcement patrols operate.
