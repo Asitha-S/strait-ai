@@ -31,10 +31,10 @@ describe("store", () => {
     expect(useStore.getState().selectedCellId).toBeNull();
   });
 
-  it("toggles the main view, defaulting to hotspots", () => {
-    expect(useStore.getState().view).toBe("hotspots");
-    useStore.getState().setView("overview");
+  it("toggles the main view, defaulting to overview", () => {
     expect(useStore.getState().view).toBe("overview");
+    useStore.getState().setView("hotspots");
+    expect(useStore.getState().view).toBe("hotspots");
   });
 
   it("supports patrol view", () => {

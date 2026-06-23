@@ -32,8 +32,19 @@ export default function Home() {
 
   if (state.status === "loading") {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-0">
-        <p className="text-sm text-text-secondary">Loading congestion data&hellip;</p>
+      <div className="flex h-screen flex-col items-center justify-center gap-8 bg-slate-0">
+        <div className="relative flex h-16 w-16 items-center justify-center">
+          <div className="absolute inset-0 animate-ping rounded-full border border-accent-primary/30" style={{ animationDuration: '2s' }} />
+          <div className="h-2 w-2 rounded-full bg-accent-primary shadow-[0_0_12px_2px_rgba(61,183,232,0.6)]" />
+        </div>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <p className="font-mono text-xs font-medium tracking-[0.2em] text-accent-primary uppercase">
+            Strait AI
+          </p>
+          <p className="text-[11px] text-text-secondary uppercase tracking-wider">
+            Loading congestion models
+          </p>
+        </div>
       </div>
     );
   }

@@ -32,20 +32,13 @@ export interface HeaderProps {
  * belongs to the evidence panels, not the chrome).
  */
 export default function Header({ data }: HeaderProps) {
-  const { total_violations, n_critical_hotspots, peak_hour, date_start, date_end } =
-    data.kpis;
+  const { date_start, date_end } = data.kpis;
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-8 border-b border-slate-4 bg-slate-1 px-5">
       <div className="flex items-center gap-3">
-        <div
-          aria-hidden
-          className="flex h-7 w-7 items-center justify-center rounded-md bg-accent-primary/15 font-mono text-xs font-semibold text-accent-primary"
-        >
-          SA
-        </div>
         <div className="flex items-baseline gap-2 leading-none">
-          <span className="text-sm font-semibold text-text-primary">Strait AI</span>
+          <span className="font-mono text-sm font-medium tracking-[0.2em] text-accent-primary uppercase">Strait AI</span>
           <span className="hidden text-xs text-text-secondary sm:inline">
             Bengaluru BTP &middot; Congestion Intelligence
           </span>
@@ -54,35 +47,8 @@ export default function Header({ data }: HeaderProps) {
 
       <p
         className="flex items-center gap-2 text-xs text-text-secondary"
-        aria-label="City pulse"
+        aria-label="Dataset timeline"
       >
-        <span>
-          <span className="font-mono text-text-primary">
-            {total_violations.toLocaleString("en-US")}
-          </span>{" "}
-          tickets
-        </span>
-        <span aria-hidden className="text-slate-5">
-          &middot;
-        </span>
-        <span>
-          <span className="font-mono text-accent-alert">
-            {n_critical_hotspots.toLocaleString("en-US")}
-          </span>{" "}
-          critical
-        </span>
-        <span aria-hidden className="text-slate-5">
-          &middot;
-        </span>
-        <span className="hidden md:inline">
-          peak{" "}
-          <span className="font-mono text-text-primary">
-            {String(peak_hour).padStart(2, "0")}:00
-          </span>
-        </span>
-        <span aria-hidden className="hidden text-slate-5 md:inline">
-          &middot;
-        </span>
         <span className="font-mono text-text-primary">
           {formatDateRange(date_start, date_end)}
         </span>

@@ -21,17 +21,17 @@ const initial = useStore.getState();
 beforeEach(() => useStore.setState(initial, true));
 
 describe("AppShell view toggle", () => {
-  it("shows the hotspots page by default (the map renders)", () => {
+  it("shows the overview page by default", () => {
     render(<AppShell data={data} />);
-    expect(screen.getByTestId("map")).toBeTruthy();
-    expect(screen.queryByTestId("overview")).toBeNull();
-  });
-
-  it("switches to Overview when the sidebar toggle is clicked", () => {
-    render(<AppShell data={data} />);
-    fireEvent.click(screen.getByRole("button", { name: /overview/i }));
     expect(screen.getByTestId("overview")).toBeTruthy();
     expect(screen.queryByTestId("map")).toBeNull();
+  });
+
+  it("switches to Hotspots when the sidebar toggle is clicked", () => {
+    render(<AppShell data={data} />);
+    fireEvent.click(screen.getByRole("button", { name: /hotspots/i }));
+    expect(screen.getByTestId("map")).toBeTruthy();
+    expect(screen.queryByTestId("overview")).toBeNull();
   });
 
   it("keeps the header date range and no benchmark text", () => {

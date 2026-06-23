@@ -42,7 +42,7 @@ export const useStore = create<StoreState>((set) => ({
   activeLayer: "impact",
   selectedCellId: null,
   planK: 20,
-  view: "hotspots",
+  view: "overview",
   selectedStation: null,
   teamRoutes: [],
   baselineMode: false,
