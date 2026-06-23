@@ -24,25 +24,25 @@ interface StationRowProps {
   station: Station;
   /** 1-based position in the impact-ranked roll. */
   rank: number;
-  /** Largest total_impact in the list — the bar's full-width reference. */
-  maxImpact: number;
+  /** Largest cis_100 in the list — the bar's full-width reference. */
+  maxCis: number;
 }
 
 /**
- * One station in the impact-ranked roll, built on the WorklistRow vocabulary:
+ * One station in the cis-ranked roll, built on the WorklistRow vocabulary:
  * the whole row is a single button so the patch is one target, identity reads
  * top-down (name, then the load it carries), and the right rail carries the one
  * number it ranks by. The impact bar reuses the panel bar treatment
  * (slate-3 track · accent-primary fill) so the chrome stays one system. Click
  * scopes the worklist to this station (setStation also jumps back to Hotspots).
  */
-function StationRow({ station, rank, maxImpact }: StationRowProps) {
+function StationRow({ station, rank, maxCis }: StationRowProps) {
   const setStation = useStore((s) => s.setStation);
   const stationFilter = useStore((s) => s.stationFilter);
   const isSelected = station.name === stationFilter;
 
   // Floor the bar so the lowest-ranked station still reads as a bar, not a gap.
-  const widthPct = Math.max((station.total_impact / maxImpact) * 100, 4);
+  const widthPct = Math.max((station.cis_100 / maxCis) * 100, 4);
 
   return (
     <button
@@ -109,9 +109,9 @@ function StationRow({ station, rank, maxImpact }: StationRowProps) {
       {/* Right rail: the one number a station ranks by. */}
       <div className="flex shrink-0 flex-col items-end gap-1 pl-1">
         <span className="font-mono text-base leading-none text-text-primary tabular-nums">
-          {Math.round(station.total_impact)}
+          {Math.round(station.cis_100)}
         </span>
-        <span className="text-[11px] text-text-secondary">impact</span>
+        <span className="text-[11px] text-text-secondary">CIS</span>
       </div>
     </button>
   );
@@ -128,20 +128,20 @@ export default function StationsTab({ stations }: StationsTabProps) {
     return <EmptyState />;
   }
 
-  const ranked = stations.slice().sort((a, b) => b.total_impact - a.total_impact);
-  const maxImpact = ranked[0].total_impact || 1;
+  const ranked = stations.slice().sort((a, b) => b.cis_100 - a.cis_100);
+  const maxCis = ranked[0].cis_100 || 1;
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <p className="shrink-0 border-b border-slate-4 px-4 py-2 text-xs text-text-secondary">
         <span className="font-mono text-text-primary tabular-nums">{ranked.length}</span>{" "}
-        {ranked.length === 1 ? "station" : "stations"} by impact
+        {ranked.length === 1 ? "station" : "stations"} by CIS
       </p>
 
       <ul className="flex flex-1 flex-col overflow-y-auto" aria-label="Stations by impact">
         {ranked.map((station, i) => (
           <li key={station.name}>
-            <StationRow station={station} rank={i + 1} maxImpact={maxImpact} />
+            <StationRow station={station} rank={i + 1} maxCis={maxCis} />
           </li>
         ))}
       </ul>

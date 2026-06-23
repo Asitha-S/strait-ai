@@ -5,8 +5,8 @@ import { useStore } from "../lib/store";
 import StationsTab from "../components/panes/StationsTab";
 
 const stations = [
-  { name: "Madiwala", total_impact: 412, n_hotspots: 30, n_critical: 8, total_violations: 9000, peak_hour: 10, top_hotspot_cell_ids: ["a"] },
-  { name: "Shivajinagar", total_impact: 388, n_hotspots: 22, n_critical: 6, total_violations: 7000, peak_hour: 18, top_hotspot_cell_ids: ["b"] },
+  { name: "Madiwala", total_impact: 412, cis_100: 100, n_cells: 5, n_hotspots: 30, n_critical: 8, total_violations: 9000, peak_hour: 10, top_hotspot_cell_ids: ["a"] },
+  { name: "Shivajinagar", total_impact: 388, cis_100: 80, n_cells: 4, n_hotspots: 22, n_critical: 6, total_violations: 7000, peak_hour: 18, top_hotspot_cell_ids: ["b"] },
 ];
 
 const initial = useStore.getState();

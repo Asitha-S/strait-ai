@@ -19,7 +19,7 @@ function h(p: Partial<Hotspot>): Hotspot {
 
 const data = {
   hotspots: [h({})],
-  stations: [{ name: "Madiwala", total_impact: 0, n_hotspots: 1, n_critical: 1, total_violations: 0, peak_hour: 9, top_hotspot_cell_ids: [] }],
+  stations: [{ name: "Madiwala", total_impact: 0, cis_100: 0, n_cells: 0, n_hotspots: 1, n_critical: 1, total_violations: 0, peak_hour: 9, top_hotspot_cell_ids: [] }],
   kpis: { total_violations: 0, n_critical_hotspots: 1, peak_hour: 10, date_start: "2023-11-10", date_end: "2024-04-08", vehicle_mix: {} },
   coverage: { curve: [], total_impact: 0, n_cells: 0, curve_max_k: 0, curve_max_coverage: 0, curve_truncated: false, headline: { k: 20, coverage: 0.38, target: 0.5, k_for_target: 40 } },
   meta: {} as AppData["meta"], validation: {} as AppData["validation"], timeseries: [], offenders: [], stationForecast: [], stationWeekly: [], clusterMeta: { n_clusters: 0, n_significant: 0, n_noise_violations: 0, noise_share: 0, min_cluster_size: 0, min_samples: 0, total_clustered_violations: 0 },

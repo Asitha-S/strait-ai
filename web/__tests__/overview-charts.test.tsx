@@ -5,7 +5,7 @@ import VehicleMixDonut from "../components/overview/VehicleMixDonut";
 import type { Station } from "../lib/types";
 
 const stations = Array.from({ length: 10 }, (_, i) => ({
-  name: `S${i}`, total_impact: 1000 - i * 50, n_hotspots: 1, n_critical: 0,
+  name: `S${i}`, total_impact: 1000 - i * 50, cis_100: 100 - i * 10, n_cells: 1, n_hotspots: 1, n_critical: 0,
   total_violations: 100, peak_hour: 9, top_hotspot_cell_ids: [],
 })) as Station[];
 

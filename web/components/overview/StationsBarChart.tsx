@@ -15,11 +15,11 @@ const TOP_N = 8;
 
 export default function StationsBarChart({ stations }: StationsBarChartProps) {
   const data = [...stations]
-    .sort((a, b) => b.total_impact - a.total_impact)
+    .sort((a, b) => b.cis_100 - a.cis_100)
     .slice(0, TOP_N)
     .map((station) => ({
       name: station.name,
-      total_impact: station.total_impact,
+      cis_100: station.cis_100,
     }));
 
   return (
@@ -31,7 +31,7 @@ export default function StationsBarChart({ stations }: StationsBarChartProps) {
       <div className="mb-2 flex items-baseline justify-between text-xs">
         <span className="text-(--color-text-secondary)">Busiest stations</span>
         <span className="text-(--color-accent-primary) font-medium">
-          Top {Math.min(TOP_N, data.length)} by impact
+          Top {Math.min(TOP_N, data.length)} by CIS
         </span>
       </div>
       <BarChart
@@ -42,7 +42,7 @@ export default function StationsBarChart({ stations }: StationsBarChartProps) {
         margin={{ top: 8, right: 24, bottom: 8, left: 96 }}
       >
         <Grid vertical stroke="var(--color-slate-4)" strokeOpacity={0.5} />
-        <Bar dataKey="total_impact" fill="var(--color-accent-primary)" />
+        <Bar dataKey="cis_100" fill="var(--color-accent-primary)" />
         <BarYAxis />
         <ChartTooltip />
       </BarChart>

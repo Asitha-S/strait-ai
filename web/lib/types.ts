@@ -5,7 +5,7 @@ export interface CellOffender { vehicle_number: string; vehicle_type: string; co
 export interface DayProfile { weekday: number; weekend: number; }
 
 export interface Station {
-  name: string; total_impact: number; n_hotspots: number; n_critical: number;
+  name: string; total_impact: number; cis_100: number; n_cells: number; n_hotspots: number; n_critical: number;
   total_violations: number; peak_hour: number; top_hotspot_cell_ids: string[];
 }
 

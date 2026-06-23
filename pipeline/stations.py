@@ -18,6 +18,8 @@ def build_stations(hot: pd.DataFrame) -> list:
         rows.append({
             "name": name,
             "total_impact": float(g["cis_raw"].sum()),
+            "cis_100": 0.0,
+            "n_cells": int(len(g)),
             "n_hotspots": int(len(g)),
             "n_critical": int(g["is_critical"].sum()),
             "total_violations": int(g["volume"].sum()),
@@ -25,4 +27,8 @@ def build_stations(hot: pd.DataFrame) -> list:
             "top_hotspot_cell_ids": ranked,
         })
     rows.sort(key=lambda s: s["total_impact"], reverse=True)
+    impacts = pd.Series([s["total_impact"] for s in rows])
+    pct = impacts.rank(pct=True) * 100.0
+    for r, v in zip(rows, pct):
+        r["cis_100"] = round(float(v), 1)
     return rows

@@ -3,6 +3,7 @@
 import { LineChart, Line } from "@/components/charts/line-chart";
 import { Grid } from "@/components/charts/grid";
 import { ChartTooltip } from "@/components/charts/tooltip";
+import { TooltipContent } from "@/components/charts/tooltip/tooltip-content";
 
 interface HourlyTrendChartProps {
   /** Avg violations per hour on a typical WEEKDAY (index = hour of day, 0-23). */
@@ -64,7 +65,18 @@ export default function HourlyTrendChart({ weekday, weekend }: HourlyTrendChartP
         <Grid horizontal stroke="var(--color-slate-4)" strokeOpacity={0.5} />
         <Line dataKey="weekend" stroke="var(--color-slate-5)" strokeWidth={2} showMarkers={false} />
         <Line dataKey="weekday" stroke="var(--color-accent-primary)" strokeWidth={2.5} showMarkers={false} />
-        <ChartTooltip />
+        <ChartTooltip
+          showDatePill={false}
+          content={({ point }) => (
+            <TooltipContent
+              title={`${point.hour as string}:00`}
+              rows={[
+                { color: "var(--color-accent-primary)", label: "Weekday", value: point.weekday as number },
+                { color: "var(--color-slate-5)", label: "Weekend", value: point.weekend as number },
+              ]}
+            />
+          )}
+        />
       </LineChart>
       {/* Hour-of-day axis (the chart's time-scale spans 00:00–23:00 on one reference day,
           so we label hours, not the date the scale is built on). */}
