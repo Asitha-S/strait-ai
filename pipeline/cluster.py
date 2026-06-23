@@ -26,3 +26,17 @@ def unproject_from_meters(x: np.ndarray, y: np.ndarray, lat0: float, lng0: float
     lat = y / _M_PER_DEG_LAT + lat0
     lng = x / (_M_PER_DEG_LNG * np.cos(np.radians(lat0))) + lng0
     return lat, lng
+
+
+def snap_unique(x: np.ndarray, y: np.ndarray, snap_m: float):
+    """Snap projected points to a snap_m grid; return sorted unique cells with weights and an
+    inverse index mapping each input point to its unique-cell row (for label propagation)."""
+    kx = np.round(np.asarray(x, dtype=float) / snap_m).astype(np.int64)
+    ky = np.round(np.asarray(y, dtype=float) / snap_m).astype(np.int64)
+    keys = np.stack([kx, ky], axis=1)
+    # unique rows, sorted (deterministic), with inverse + counts
+    uniq, inverse, counts = np.unique(keys, axis=0, return_inverse=True, return_counts=True)
+    inverse = np.asarray(inverse).reshape(-1)
+    ux = uniq[:, 0].astype(float) * snap_m
+    uy = uniq[:, 1].astype(float) * snap_m
+    return ux, uy, counts.astype(float), inverse

@@ -26,3 +26,23 @@ def test_projection_is_metric():
     lat = np.array([12.9000, 12.9010]); lng = np.array([77.6000, 77.6000])
     x, y, _, _ = cluster.project_to_meters(lat, lng)
     assert 109.0 < abs(y[1] - y[0]) < 112.0
+
+
+def test_snap_unique_collapses_and_weights():
+    # 3 points within 10m of each other, 1 far away
+    x = np.array([0.0, 1.0, 3.0, 500.0])
+    y = np.array([0.0, 1.0, 2.0, 500.0])
+    ux, uy, w, inv = cluster.snap_unique(x, y, snap_m=10.0)
+    assert len(ux) == 2                      # two distinct ~10m cells
+    assert w.sum() == 4                      # weights total the input count
+    assert sorted(w.tolist()) == [1, 3]      # 3 collapsed + 1 alone
+    # inverse maps every input row to a valid unique index
+    assert inv.max() < len(ux) and inv.min() >= 0
+    assert len(inv) == 4
+
+
+def test_snap_unique_is_deterministic():
+    x = np.array([20.0, 0.0, 10.0]); y = np.array([0.0, 0.0, 0.0])
+    ux1, uy1, w1, _ = cluster.snap_unique(x, y, 10.0)
+    ux2, uy2, w2, _ = cluster.snap_unique(x[::-1].copy(), y[::-1].copy(), 10.0)
+    assert np.array_equal(ux1, ux2) and np.array_equal(w1, w2)  # order-independent
