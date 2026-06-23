@@ -43,7 +43,8 @@ export interface Meta {
 export interface Validation {
   predictive: { auc: number; spearman: number; precision_at_20: number;
                 baseline_auc: number; baseline_spearman: number; baseline_precision_at_20: number; fallback: boolean };
-  temporal: { hour_curve: number[]; peak_hour: number; peaks_at_commute: boolean };
+  temporal: { hour_curve: number[]; peak_hour: number; peaks_at_commute: boolean;
+              hour_curve_weekday: number[]; hour_curve_weekend: number[] };
   stability: { mean_week_over_week_spearman: number | null; n_week_pairs: number };
 }
 export interface Coverage {

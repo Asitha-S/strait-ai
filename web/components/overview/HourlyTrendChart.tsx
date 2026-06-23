@@ -6,10 +6,10 @@ import { XAxis } from "@/components/charts/x-axis";
 import { ChartTooltip } from "@/components/charts/tooltip";
 
 interface HourlyTrendChartProps {
-  /** 24 hourly values (index = hour of day, 0-23). */
-  hourCurve: number[];
-  /** Hour of day (0-23) with the highest value, emphasized in the chart. */
-  peakHour: number;
+  /** Avg violations per hour on a typical WEEKDAY (index = hour of day, 0-23). */
+  weekday: number[];
+  /** Avg violations per hour on a typical WEEKEND day (index = hour of day, 0-23). */
+  weekend: number[];
 }
 
 /** A fixed reference day used only to satisfy the chart's Date-based x-scale. */
@@ -19,45 +19,56 @@ function toHourLabel(hour: number): string {
   return hour.toString().padStart(2, "0");
 }
 
-export default function HourlyTrendChart({
-  hourCurve,
-  peakHour,
-}: HourlyTrendChartProps) {
-  const data = hourCurve.map((value, hour) => ({
-    date: new Date(REFERENCE_DAY.getFullYear(), REFERENCE_DAY.getMonth(), REFERENCE_DAY.getDate(), hour),
+/** Hour (0-23) of the largest value in a 24-point curve. */
+function peakHourOf(curve: number[]): number {
+  let peak = 0;
+  for (let h = 1; h < curve.length; h++) if ((curve[h] ?? 0) > (curve[peak] ?? 0)) peak = h;
+  return peak;
+}
+
+/**
+ * Average violations per hour, weekday vs weekend. Counts (not the impact score) so the
+ * axis reads as "violations in a typical hour". The shape reflects when enforcement
+ * patrols operate (morning-to-midday), not a 24h congestion cycle — labelled honestly.
+ */
+export default function HourlyTrendChart({ weekday, weekend }: HourlyTrendChartProps) {
+  const data = weekday.map((wd, hour) => ({
+    date: new Date(
+      REFERENCE_DAY.getFullYear(), REFERENCE_DAY.getMonth(), REFERENCE_DAY.getDate(), hour,
+    ),
     hour: toHourLabel(hour),
-    value,
+    weekday: Math.round(wd),
+    weekend: Math.round(weekend[hour] ?? 0),
   }));
 
-  const peakValue = hourCurve[peakHour] ?? 0;
+  const wdPeak = peakHourOf(weekday);
 
   return (
-    <div
-      role="img"
-      aria-label="Hourly congestion trend"
-      className="relative w-full"
-    >
-      <div className="mb-2 flex items-baseline justify-between text-xs">
-        <span className="text-(--color-text-secondary)">Hourly trend</span>
-        <span className="text-(--color-accent-primary) font-medium">
-          Peak {toHourLabel(peakHour)}:00 &middot; {peakValue}
+    <div role="img" aria-label="Average violations by hour, weekday versus weekend" className="relative w-full">
+      <div className="mb-2 flex items-baseline justify-between gap-3 text-xs">
+        <span className="text-(--color-text-secondary)">Violations by hour &middot; typical day</span>
+        <span className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5 text-(--color-text-secondary)">
+            <span className="inline-block h-0.5 w-3 rounded-full bg-(--color-accent-primary)" />
+            Weekday
+          </span>
+          <span className="flex items-center gap-1.5 text-(--color-text-secondary)">
+            <span className="inline-block h-0.5 w-3 rounded-full bg-(--color-slate-5)" />
+            Weekend
+          </span>
         </span>
       </div>
       <LineChart data={data} xDataKey="date" aspectRatio="2.5 / 1">
-        <Grid
-          horizontal
-          stroke="var(--color-slate-4)"
-          strokeOpacity={0.5}
-        />
-        <Line
-          dataKey="value"
-          stroke="var(--color-accent-primary)"
-          strokeWidth={2.5}
-          showMarkers={false}
-        />
+        <Grid horizontal stroke="var(--color-slate-4)" strokeOpacity={0.5} />
+        <Line dataKey="weekend" stroke="var(--color-slate-5)" strokeWidth={2} showMarkers={false} />
+        <Line dataKey="weekday" stroke="var(--color-accent-primary)" strokeWidth={2.5} showMarkers={false} />
         <XAxis numTicks={6} />
         <ChartTooltip />
       </LineChart>
+      <p className="mt-2 text-xs leading-snug text-(--color-text-secondary)">
+        Recorded violations cluster in the morning &mdash; peaking around {toHourLabel(wdPeak)}:00 &mdash;
+        and taper off after midday, reflecting when enforcement patrols operate.
+      </p>
     </div>
   );
 }

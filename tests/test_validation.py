@@ -24,6 +24,33 @@ def test_temporal_face_validity_peaks_at_commute():
     assert t["peaks_at_commute"] is True          # 9 in config.PEAK_HOURS
 
 
+def _daytype_df():
+    """8 weeks: every weekday has 2 violations at hour 9, every weekend day has 1 at hour 18."""
+    days = pd.date_range("2024-01-01", periods=8 * 7, freq="D")
+    rows = []
+    for d in days:
+        weekend = d.dayofweek >= 5
+        if weekend:
+            rows.append({"date": d.date(), "hour": 18, "is_weekend": True, "incident_impact": 1.0})
+        else:
+            rows.append({"date": d.date(), "hour": 9, "is_weekend": False, "incident_impact": 1.0})
+            rows.append({"date": d.date(), "hour": 9, "is_weekend": False, "incident_impact": 1.0})
+    return pd.DataFrame(rows)
+
+
+def test_temporal_day_type_average_count_curves():
+    t = temporal_face_validity(_daytype_df())
+    # both curves present, length 24, holding AVERAGE violations-per-day-per-hour (counts, not impact)
+    assert len(t["hour_curve_weekday"]) == 24
+    assert len(t["hour_curve_weekend"]) == 24
+    # weekday: 2 violations every weekday at hour 9 -> avg 2.0 at h9, 0 elsewhere
+    assert t["hour_curve_weekday"][9] == 2.0
+    assert t["hour_curve_weekday"][18] == 0.0
+    # weekend: 1 violation every weekend day at hour 18 -> avg 1.0 at h18, 0 at h9
+    assert t["hour_curve_weekend"][18] == 1.0
+    assert t["hour_curve_weekend"][9] == 0.0
+
+
 def test_rank_stability_high_for_stable_cells():
     s = rank_stability(build_weekly_panel(_df()))
     assert s["n_week_pairs"] >= 1

@@ -2,15 +2,18 @@ import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import HourlyTrendChart from "../components/overview/HourlyTrendChart";
 
-const curve = Array.from({ length: 24 }, (_, h) => (h === 10 ? 100 : 20 + h));
+const weekday = Array.from({ length: 24 }, (_, h) => (h === 10 ? 100 : 20 + h));
+const weekend = Array.from({ length: 24 }, (_, h) => (h === 18 ? 60 : 10 + h));
 
 describe("HourlyTrendChart", () => {
-  it("renders the hourly trend without throwing", () => {
+  it("renders the weekday/weekend hourly chart without throwing", () => {
     const { container } = render(
       <div style={{ width: 600, height: 240 }}>
-        <HourlyTrendChart hourCurve={curve} peakHour={10} />
+        <HourlyTrendChart weekday={weekday} weekend={weekend} />
       </div>
     );
-    expect(container.querySelector('[aria-label="Hourly congestion trend"]')).toBeTruthy();
+    expect(
+      container.querySelector('[aria-label="Average violations by hour, weekday versus weekend"]'),
+    ).toBeTruthy();
   });
 });

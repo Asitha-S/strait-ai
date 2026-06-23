@@ -9,7 +9,7 @@ vi.mock("../components/pages/OverviewPage", () => ({ default: () => <div data-te
 
 const data = {
   hotspots: [], meta: { gap_divergence_ok: false, gap_rank_correlation: 0.9 },
-  validation: { temporal: { hour_curve: Array(24).fill(0), peak_hour: 10, peaks_at_commute: true } },
+  validation: { temporal: { hour_curve: Array(24).fill(0), peak_hour: 10, peaks_at_commute: true, hour_curve_weekday: Array(24).fill(0), hour_curve_weekend: Array(24).fill(0) } },
   coverage: { curve: [] },
   kpis: { total_violations: 248371, n_critical_hotspots: 1480, peak_hour: 10,
     date_start: "2023-11-10", date_end: "2024-04-08", vehicle_mix: {} },

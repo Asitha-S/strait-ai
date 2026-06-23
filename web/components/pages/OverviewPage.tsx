@@ -45,7 +45,7 @@ export default function OverviewPage({ data }: OverviewPageProps) {
             <DailyBriefing data={data} />
           </div>
           <Surface>
-            <HourlyTrendChart hourCurve={validation.temporal.hour_curve} peakHour={validation.temporal.peak_hour} />
+            <HourlyTrendChart weekday={validation.temporal.hour_curve_weekday} weekend={validation.temporal.hour_curve_weekend} />
           </Surface>
         </div>
 
