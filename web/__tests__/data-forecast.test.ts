@@ -4,6 +4,8 @@ import { assembleAppData } from "../lib/data";
 const base = {
   hotspots: [], meta: {}, validation: {}, coverage: {}, city_kpis: {},
   hotspot_timeseries: [], repeat_offenders: [], stations: [],
+  station_forecast: [], station_weekly: [],
+  cluster_meta: { n_clusters: 300, n_significant: 80, noise_share: 0.06, n_noise_violations: 1, min_cluster_size: 30, min_samples: 5, total_clustered_violations: 1 },
 };
 
 describe("assembleAppData — station forecast artifacts", () => {

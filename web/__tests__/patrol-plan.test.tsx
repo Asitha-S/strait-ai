@@ -12,7 +12,7 @@ function h(p: Partial<Hotspot>): Hotspot {
     address: "A Rd", area: "Area", nearest_junction: null, police_station: "Madiwala",
     context_tags: [], hour_profile: [], day_profile: { weekday: 0, weekend: 0 },
     best_window: "09:00–11:00", worst_day: "", dominant_pattern: "", vehicle_mix: [],
-    repeat_offenders: [], ...p };
+    repeat_offenders: [], hull: null, radius_m: 0, gi_z: 0, is_significant: false, ...p };
 }
 const coverage = { curve: [{ k: 1, coverage: 0.2 }, { k: 2, coverage: 0.35 }], total_impact: 1,
   n_cells: 2, curve_max_k: 2, curve_max_coverage: 0.35, curve_truncated: false,

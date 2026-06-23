@@ -11,11 +11,11 @@ function fixtureFetchJson(name: string): Promise<unknown> {
 }
 
 describe("loadAll", () => {
-  it("returns AppData with all 10 keys populated from fixtures", async () => {
+  it("returns AppData with all 11 keys populated from fixtures", async () => {
     const data = await loadAll({ fetchJson: fixtureFetchJson });
 
     expect(Object.keys(data).sort()).toEqual(
-      ["coverage", "hotspots", "kpis", "meta", "offenders", "stationForecast", "stationWeekly", "stations", "timeseries", "validation"].sort()
+      ["clusterMeta", "coverage", "hotspots", "kpis", "meta", "offenders", "stationForecast", "stationWeekly", "stations", "timeseries", "validation"].sort()
     );
 
     expect(Array.isArray(data.hotspots)).toBe(true);

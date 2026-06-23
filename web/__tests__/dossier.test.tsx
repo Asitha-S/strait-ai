@@ -16,7 +16,7 @@ function h(p: Partial<Hotspot>): Hotspot {
     day_profile: { weekday: 800, weekend: 108 }, best_window: "09:00–11:00", worst_day: "Friday",
     dominant_pattern: "Mostly light vehicles, high ticket count",
     vehicle_mix: [{ type: "SCOOTER", count: 500 }, { type: "CAR", count: 408 }],
-    repeat_offenders: [{ vehicle_number: "FKN1", vehicle_type: "SUV", count: 12 }], ...p };
+    repeat_offenders: [{ vehicle_number: "FKN1", vehicle_type: "SUV", count: 12 }], hull: null, radius_m: 0, gi_z: 0, is_significant: false, ...p };
 }
 
 const initial = useStore.getState();
