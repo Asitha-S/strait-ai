@@ -187,7 +187,7 @@ def assign_clusters(df: pd.DataFrame) -> pd.DataFrame:
     lat = df["latitude"].to_numpy(float)
     lng = df["longitude"].to_numpy(float)
     x, y, lat0, lng0 = project_to_meters(lat, lng)
-    ux, uy, weight, inverse = snap_unique(x, y, config.CLUSTER_SNAP_M)
+    ux, uy, _weight, inverse = snap_unique(x, y, config.CLUSTER_SNAP_M)
     ulabels = cluster_unique(ux, uy)
     row_labels = ulabels[inverse]                       # propagate unique-point labels to raw rows
     df["cell_id"] = [_label_to_cell_id(int(l)) for l in row_labels]
