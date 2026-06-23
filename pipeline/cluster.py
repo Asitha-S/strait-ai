@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+from scipy.spatial import Delaunay, ConvexHull, QhullError
 from scipy.stats import norm
 from sklearn.cluster import HDBSCAN
 
@@ -75,3 +76,93 @@ def gi_star(labels: np.ndarray, weight: np.ndarray) -> dict:
         z = float((sum_w - xbar * wi) / denom) if denom > 0 else 0.0
         out[int(lab)] = (z, bool(abs(z) >= z_crit))
     return out
+
+
+def _circumradius(p0, p1, p2):
+    """Circumradius of a triangle; inf for degenerate (collinear) triangles."""
+    a = np.linalg.norm(p1 - p0)
+    b = np.linalg.norm(p2 - p1)
+    c = np.linalg.norm(p0 - p2)
+    s = (a + b + c) / 2.0
+    area_sq = s * (s - a) * (s - b) * (s - c)
+    if area_sq <= 0:
+        return np.inf
+    area = np.sqrt(area_sq)
+    return (a * b * c) / (4.0 * area)
+
+
+def _boundary_ring(coords, simplices):
+    """Given kept Delaunay triangles, return the outer boundary as an ordered ring of point indices.
+    Boundary edges belong to exactly one kept triangle; chain them into a single loop."""
+    from collections import defaultdict
+    edge_count = defaultdict(int)
+    for tri in simplices:
+        for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])):
+            edge_count[frozenset((a, b))] += 1
+    boundary = [tuple(e) for e, n in edge_count.items() if n == 1]
+    if not boundary:
+        return None
+    adj = defaultdict(list)
+    for a, b in boundary:
+        adj[a].append(b)
+        adj[b].append(a)
+    # walk the loop from an arbitrary start; bail if it isn't a single clean cycle
+    start = boundary[0][0]
+    ring = [start]
+    prev, cur = None, start
+    while True:
+        nxts = [v for v in adj[cur] if v != prev]
+        if not nxts:
+            return None
+        nxt = nxts[0]
+        if nxt == start:
+            break
+        ring.append(nxt)
+        prev, cur = cur, nxt
+        if len(ring) > len(coords):
+            return None
+    return ring
+
+
+def _simplify_ring(ring_xy, max_vertices):
+    """Cap vertex count by keeping every k-th vertex (cheap, order-preserving)."""
+    if len(ring_xy) <= max_vertices:
+        return ring_xy
+    step = int(np.ceil(len(ring_xy) / max_vertices))
+    return ring_xy[::step]
+
+
+def cluster_hull(mx: np.ndarray, my: np.ndarray, lat0: float, lng0: float):
+    """Concave (alpha-shape) hull of a cluster's member meter-coords, returned as a ring of
+    [lng, lat] pairs (<= HULL_MAX_VERTICES). Convex-hull fallback; None for degenerate clusters."""
+    pts = np.column_stack([np.asarray(mx, float), np.asarray(my, float)])
+    distinct = np.unique(np.round(pts, 3), axis=0)
+    if len(distinct) < 3:
+        return None
+    # collinearity check: zero-area convex hull -> degenerate
+    try:
+        conv = ConvexHull(distinct)
+    except QhullError:
+        return None
+    if conv.volume <= 1e-9:
+        return None
+
+    ring_idx = None
+    try:
+        tri = Delaunay(pts)
+        keep = [s for s in tri.simplices
+                if _circumradius(pts[s[0]], pts[s[1]], pts[s[2]]) <= config.HULL_ALPHA_M]
+        if keep:
+            ring_idx = _boundary_ring(pts, keep)
+    except QhullError:
+        ring_idx = None
+
+    if ring_idx:
+        ring_xy = pts[ring_idx]
+    else:
+        # convex fallback (already computed on distinct points)
+        ring_xy = distinct[conv.vertices]
+
+    ring_xy = _simplify_ring(ring_xy, config.HULL_MAX_VERTICES)
+    lat, lng = unproject_from_meters(ring_xy[:, 0], ring_xy[:, 1], lat0, lng0)
+    return [[float(lng[i]), float(lat[i])] for i in range(len(lat))]
