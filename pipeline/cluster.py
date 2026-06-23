@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+from sklearn.cluster import HDBSCAN
 
 from pipeline import config
 
@@ -40,3 +41,13 @@ def snap_unique(x: np.ndarray, y: np.ndarray, snap_m: float):
     ux = uniq[:, 0].astype(float) * snap_m
     uy = uniq[:, 1].astype(float) * snap_m
     return ux, uy, counts.astype(float), inverse
+
+
+def cluster_unique(ux: np.ndarray, uy: np.ndarray) -> np.ndarray:
+    """HDBSCAN over the unique snapped points (meters). Returns a label per point; -1 = noise.
+    Note: sklearn's HDBSCAN takes no sample_weight — density comes from the points themselves."""
+    coords = np.column_stack([np.asarray(ux, float), np.asarray(uy, float)])
+    model = HDBSCAN(min_cluster_size=config.CLUSTER_MIN_SIZE,
+                    min_samples=config.CLUSTER_MIN_SAMPLES,
+                    copy=False)
+    return model.fit_predict(coords)

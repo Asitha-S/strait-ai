@@ -46,3 +46,17 @@ def test_snap_unique_is_deterministic():
     ux1, uy1, w1, _ = cluster.snap_unique(x, y, 10.0)
     ux2, uy2, w2, _ = cluster.snap_unique(x[::-1].copy(), y[::-1].copy(), 10.0)
     assert np.array_equal(ux1, ux2) and np.array_equal(w1, w2)  # order-independent
+
+
+def test_cluster_unique_finds_two_blobs_and_noise(monkeypatch):
+    monkeypatch.setattr(config, "CLUSTER_MIN_SIZE", 10)
+    monkeypatch.setattr(config, "CLUSTER_MIN_SAMPLES", 3)
+    rng = np.random.RandomState(0)
+    blob_a = rng.normal([0, 0], 5, size=(40, 2))
+    blob_b = rng.normal([500, 500], 5, size=(40, 2))
+    noise = np.array([[2000.0, -2000.0], [-3000.0, 3000.0]])
+    pts = np.vstack([blob_a, blob_b, noise])
+    labels = cluster.cluster_unique(pts[:, 0], pts[:, 1])
+    n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
+    assert n_clusters == 2
+    assert labels[-1] == -1 and labels[-2] == -1   # the two far points are noise
