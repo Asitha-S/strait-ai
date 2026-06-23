@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from pipeline import cluster, config
 
 
@@ -140,3 +141,44 @@ def test_hull_disconnected_boundary_falls_back_to_convex(monkeypatch):
     # the ~3m-wide footprint of one blob, not the ~2000m gap between them).
     assert mx.max() - mx.min() > 1000.0
     assert my.max() - my.min() > 1000.0
+
+
+def _blob_df():
+    # two dense blobs + a couple of scattered points
+    rng = np.random.RandomState(0)
+    a = rng.normal([12.9771, 77.5946], 0.0003, size=(60, 2))
+    b = rng.normal([12.9300, 77.6100], 0.0003, size=(60, 2))
+    noise = np.array([[12.99, 77.50], [12.90, 77.70]])
+    pts = np.vstack([a, b, noise])
+    return pd.DataFrame({"latitude": pts[:, 0], "longitude": pts[:, 1]})
+
+
+def test_assign_clusters_labels_and_centroids(monkeypatch):
+    monkeypatch.setattr(config, "CLUSTER_MIN_SIZE", 15)
+    monkeypatch.setattr(config, "CLUSTER_MIN_SAMPLES", 3)
+    df = cluster.assign_clusters(_blob_df())
+    assert {"cell_id", "cell_lat", "cell_lng"} <= set(df.columns)
+    non_noise = df[df["cell_id"] != config.NOISE_LABEL]
+    assert non_noise["cell_id"].nunique() == 2            # two clusters discovered
+    assert (df["cell_id"] == config.NOISE_LABEL).sum() >= 1  # scattered pts are noise
+    # centroid of a cluster lies within its members' bbox
+    g = non_noise.groupby("cell_id")
+    for _, grp in g:
+        assert grp["cell_lat"].iloc[0] <= grp["latitude"].max() + 1e-6
+        assert grp["cell_lat"].iloc[0] >= grp["latitude"].min() - 1e-6
+
+
+def test_cluster_geometry_and_meta(monkeypatch):
+    monkeypatch.setattr(config, "CLUSTER_MIN_SIZE", 15)
+    monkeypatch.setattr(config, "CLUSTER_MIN_SAMPLES", 3)
+    df = cluster.assign_clusters(_blob_df())
+    geo = cluster.cluster_geometry(df)
+    assert set(["cell_id", "lat", "lng", "hull", "radius_m", "n_points", "gi_z", "is_significant"]) <= set(geo.columns)
+    assert config.NOISE_LABEL not in set(geo["cell_id"])  # noise excluded
+    assert (geo["radius_m"] > 0).all()
+    assert geo["n_points"].sum() <= len(df)
+    meta = cluster.cluster_meta(df)
+    assert meta["n_clusters"] == len(geo)
+    assert 0.0 <= meta["noise_share"] <= 1.0
+    assert meta["min_cluster_size"] == 15
+    assert meta["n_significant"] <= meta["n_clusters"]

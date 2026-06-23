@@ -174,3 +174,79 @@ def cluster_hull(mx: np.ndarray, my: np.ndarray, lat0: float, lng0: float):
     ring_xy = _simplify_ring(ring_xy, config.HULL_MAX_VERTICES)
     lat, lng = unproject_from_meters(ring_xy[:, 0], ring_xy[:, 1], lat0, lng0)
     return [[float(lng[i]), float(lat[i])] for i in range(len(lat))]
+
+
+def _label_to_cell_id(label: int) -> str:
+    return config.NOISE_LABEL if label == -1 else f"c{label:04d}"
+
+
+def assign_clusters(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop-in replacement for hotspots.assign_cells: cluster the violations and tag each row with
+    an opaque cell_id (cluster label or NOISE_LABEL) plus the cluster's weighted-centroid cell_lat/lng."""
+    df = df.copy()
+    lat = df["latitude"].to_numpy(float)
+    lng = df["longitude"].to_numpy(float)
+    x, y, lat0, lng0 = project_to_meters(lat, lng)
+    ux, uy, weight, inverse = snap_unique(x, y, config.CLUSTER_SNAP_M)
+    ulabels = cluster_unique(ux, uy)
+    row_labels = ulabels[inverse]                       # propagate unique-point labels to raw rows
+    df["cell_id"] = [_label_to_cell_id(int(l)) for l in row_labels]
+
+    # weighted centroid per non-noise cluster, in lat/lng
+    df["_x"], df["_y"] = x, y
+    cent = (df[df["cell_id"] != config.NOISE_LABEL]
+            .groupby("cell_id")[["_x", "_y"]].mean())
+    clat, clng = unproject_from_meters(cent["_x"].to_numpy(), cent["_y"].to_numpy(), lat0, lng0)
+    cent_lat = dict(zip(cent.index, clat))
+    cent_lng = dict(zip(cent.index, clng))
+    # noise rows: use their own coordinate (placeholder; dropped before aggregation)
+    df["cell_lat"] = [cent_lat.get(cid, la) for cid, la in zip(df["cell_id"], lat)]
+    df["cell_lng"] = [cent_lng.get(cid, lo) for cid, lo in zip(df["cell_id"], lng)]
+    df = df.drop(columns=["_x", "_y"])
+    return df
+
+
+def cluster_geometry(df: pd.DataFrame) -> pd.DataFrame:
+    """One row per non-noise cluster: centroid, hull, radius_m, n_points, gi_z, is_significant."""
+    lat = df["latitude"].to_numpy(float)
+    lng = df["longitude"].to_numpy(float)
+    x, y, lat0, lng0 = project_to_meters(lat, lng)
+    work = df.assign(_x=x, _y=y)
+    non_noise = work[work["cell_id"] != config.NOISE_LABEL]
+
+    # Gi* needs cluster weights = member counts; recompute over integer labels.
+    label_of = {cid: i for i, cid in enumerate(sorted(non_noise["cell_id"].unique()))}
+    int_labels = non_noise["cell_id"].map(label_of).to_numpy()
+    weights = np.ones(len(int_labels))                  # each row weight 1 (counts)
+    gi = gi_star(int_labels, weights)                   # {int_label: (z, sig)}
+    inv_label = {i: cid for cid, i in label_of.items()}
+
+    rows = []
+    for cid, grp in non_noise.groupby("cell_id"):
+        mx = grp["_x"].to_numpy(); my = grp["_y"].to_numpy()
+        cx, cy = mx.mean(), my.mean()
+        clat, clng = unproject_from_meters(np.array([cx]), np.array([cy]), lat0, lng0)
+        dists = np.sqrt((mx - cx) ** 2 + (my - cy) ** 2)
+        radius_m = float(np.percentile(dists, 95)) if len(dists) else 0.0
+        radius_m = max(radius_m, 1.0)                   # never zero (single-point safety)
+        hull = cluster_hull(mx, my, lat0, lng0)
+        z, sig = gi.get(label_of[cid], (0.0, False))
+        rows.append({"cell_id": cid, "lat": float(clat[0]), "lng": float(clng[0]),
+                     "hull": hull, "radius_m": radius_m, "n_points": int(len(grp)),
+                     "gi_z": float(z), "is_significant": bool(sig)})
+    return pd.DataFrame(rows)
+
+
+def cluster_meta(df: pd.DataFrame) -> dict:
+    n_noise = int((df["cell_id"] == config.NOISE_LABEL).sum())
+    total = int(len(df))
+    geo = cluster_geometry(df)
+    return {
+        "n_clusters": int(len(geo)),
+        "n_significant": int(geo["is_significant"].sum()) if len(geo) else 0,
+        "n_noise_violations": n_noise,
+        "noise_share": (n_noise / total) if total else 0.0,
+        "min_cluster_size": config.CLUSTER_MIN_SIZE,
+        "min_samples": config.CLUSTER_MIN_SAMPLES,
+        "total_clustered_violations": total - n_noise,
+    }
