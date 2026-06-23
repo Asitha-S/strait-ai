@@ -1,6 +1,7 @@
 import type {
   AppData,
   CityKpis,
+  ClusterMeta,
   Coverage,
   Hotspot,
   Meta,
@@ -25,6 +26,7 @@ const ARTIFACT_NAMES = [
   "stations",
   "station_forecast",
   "station_weekly",
+  "cluster_meta",
 ] as const;
 
 type ArtifactName = (typeof ARTIFACT_NAMES)[number];
@@ -58,6 +60,7 @@ interface RawParts {
   stations: unknown;
   station_forecast: unknown;
   station_weekly: unknown;
+  cluster_meta: unknown;
 }
 
 /** Pure assembly of fetched, untyped JSON blobs into the AppData shape. */
@@ -73,6 +76,7 @@ export function assembleAppData(parts: RawParts): AppData {
     stations: parts.stations as Station[],
     stationForecast: parts.station_forecast as StationForecast[],
     stationWeekly: parts.station_weekly as StationWeekly[],
+    clusterMeta: parts.cluster_meta as ClusterMeta,
   };
 }
 
@@ -81,15 +85,15 @@ export interface LoadAllOptions {
   fetchJson?: FetchJson;
 }
 
-/** Loads all 10 precomputed artifacts and assembles them into AppData. Throws with a clear, per-artifact message on failure. */
+/** Loads all 11 precomputed artifacts and assembles them into AppData. Throws with a clear, per-artifact message on failure. */
 export async function loadAll(opts: LoadAllOptions = {}): Promise<AppData> {
   const fetchJson = opts.fetchJson ?? defaultFetchJson;
 
-  const [hotspots, meta, validation, coverage, city_kpis, hotspot_timeseries, repeat_offenders, stations, station_forecast, station_weekly] =
+  const [hotspots, meta, validation, coverage, city_kpis, hotspot_timeseries, repeat_offenders, stations, station_forecast, station_weekly, cluster_meta] =
     await Promise.all(ARTIFACT_NAMES.map((name) => loadArtifact(name, fetchJson)));
 
   return assembleAppData({
     hotspots, meta, validation, coverage, city_kpis, hotspot_timeseries, stations, repeat_offenders,
-    station_forecast, station_weekly,
+    station_forecast, station_weekly, cluster_meta,
   });
 }
