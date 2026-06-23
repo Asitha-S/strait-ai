@@ -43,6 +43,15 @@ PEAK_FACTOR = {"peak": 1.5, "shoulder": 1.0, "offpeak": 0.6}
 # --- Spatial cell (grid binning ~200m) ---
 CELL_PRECISION = 3             # round lat/lng to 3 decimals (~110m)
 
+# --- Density clustering (HDBSCAN) — replaces the grid as the spatial identity ---
+CLUSTER_SNAP_M = 10            # snap near-coincident points to ~10m before clustering
+CLUSTER_MIN_SIZE = 30          # HDBSCAN min_cluster_size (start; tuned by face-validity gate)
+CLUSTER_MIN_SAMPLES = 5        # HDBSCAN min_samples (noise sensitivity)
+NOISE_LABEL = "noise"          # sentinel cell_id for points HDBSCAN labels as noise (-1)
+HULL_MAX_VERTICES = 40         # simplify each cluster hull to at most this many vertices
+HULL_ALPHA_M = 150.0           # alpha radius (m): drop Delaunay triangles with circumradius above this
+GI_SIGNIFICANCE = 0.95         # Getis-Ord Gi* confidence for is_significant (95% -> |z| >= 1.96)
+
 # --- Repeat offenders ---
 REPEAT_OFFENDER_MIN = 3        # >= this many violations = repeat offender
 REPEAT_OFFENDER_TOP_N = 50
