@@ -15,7 +15,7 @@ function h(p: Partial<Hotspot>): Hotspot {
     nearest_junction: "Sagar Theatre Junction", police_station: "Madiwala",
     context_tags: ["Market"], hour_profile: [], day_profile: { weekday: 0, weekend: 0 },
     best_window: "09:00–11:00", worst_day: "Friday", dominant_pattern: "Mostly light vehicles, high ticket count",
-    vehicle_mix: [], repeat_offenders: [], ...p };
+    vehicle_mix: [], repeat_offenders: [], hull: null, radius_m: 0, gi_z: 0, is_significant: false, ...p };
 }
 
 const initial = useStore.getState();

@@ -1,7 +1,9 @@
 import warnings
 
+import numpy as np
 import pandas as pd
 
+from pipeline import cluster, config
 from pipeline.hotspots import aggregate_hotspots, assign_cells
 
 
@@ -115,3 +117,47 @@ def test_zero_impact_cell_yields_zero_shares_not_nan():
     for col in ["peak_share", "junction_share", "heavy_share", "repeat_share"]:
         assert h[col] == 0.0      # zero total impact -> zero shares
         assert pd.notna(h[col])   # not NaN
+
+
+def _clustered_df(monkeypatch):
+    monkeypatch.setattr(config, "CLUSTER_MIN_SIZE", 15)
+    monkeypatch.setattr(config, "CLUSTER_MIN_SAMPLES", 3)
+    rng = np.random.RandomState(0)
+    # HDBSCAN needs density *contrast* to call a region a cluster; a single
+    # uniform blob has no sparse surrounding for it to stand out against, so
+    # it (and the lone noise point) all label as noise. Add a second dense
+    # blob (matching tests/test_cluster.py::_blob_df's proven pattern) so the
+    # clusterer actually finds the first blob as a real, non-noise cluster.
+    a = rng.normal([12.9771, 77.5946], 0.0003, size=(60, 2))
+    b = rng.normal([12.9300, 77.6100], 0.0003, size=(60, 2))
+    noise = np.array([[12.99, 77.50]])
+    pts = np.vstack([a, b, noise])
+    df = pd.DataFrame({
+        "latitude": pts[:, 0], "longitude": pts[:, 1],
+        "incident_impact": np.ones(len(pts)),
+        "sev_vehicle": np.ones(len(pts)), "peak_factor": np.ones(len(pts)),
+        "is_named_junction": np.zeros(len(pts), dtype=bool),
+        "vehicle_number": [f"V{i%5}" for i in range(len(pts))],
+        "subtypes": [["X"]] * len(pts),
+        "date": pd.date_range("2024-01-01", periods=len(pts), freq="h"),
+        # required by locate.cell_locations / profile.cell_profiles, which
+        # aggregate_hotspots merges in regardless of how cell_id was assigned.
+        "location": ["Some Road, Bengaluru, Karnataka. Pin-560001 (India)"] * len(pts),
+        "police_station": ["Station"] * len(pts),
+        "junction_name": ["No Junction"] * len(pts),
+        "hour": [h % 24 for h in range(len(pts))],
+        "is_weekend": np.zeros(len(pts), dtype=bool),
+        "created_ist": pd.date_range("2024-01-01", periods=len(pts), freq="h"),
+        "vehicle_type": ["CAR"] * len(pts),
+    })
+    return cluster.assign_clusters(df)
+
+
+def test_aggregate_excludes_noise_and_carries_cluster_fields(monkeypatch):
+    df = _clustered_df(monkeypatch)
+    hot = aggregate_hotspots(df)
+    assert config.NOISE_LABEL not in set(hot["cell_id"])           # noise dropped
+    for col in ("hull", "radius_m", "gi_z", "is_significant", "n_points"):
+        assert col in hot.columns                                  # cluster geometry merged
+    assert (hot["radius_m"] > 0).all()
+    assert (hot["n_points"] > 0).all()                              # n_points carried through merge

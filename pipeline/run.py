@@ -2,6 +2,7 @@ import datetime as dt
 import os
 
 from pipeline import (
+    cluster,
     config,
     coverage,
     enrich,
@@ -23,11 +24,12 @@ from pipeline import (
 def main():
     df = load.load_violations(config.RAW_CSV)
     df = enrich.enrich(df)
-    df = hotspots.assign_cells(df)
+    df = cluster.assign_clusters(df)
     hot = hotspots.aggregate_hotspots(df)
+    cmeta = cluster.cluster_meta(df)
     hot = hot.merge(temperament.temperament(df), on="cell_id", how="left")
     ts = timeseries.hotspot_timeseries(df)
-    kpis = timeseries.city_kpis(df, hot)
+    kpis = timeseries.city_kpis(df, hot, noise_share=cmeta["noise_share"])
     off = offenders.repeat_offenders(df)
     model_out = os.path.join(config.ROOT, "models", "risk_model.joblib")
     fields, metrics = forecast.forecast_fields(df, model_out=model_out)
@@ -54,7 +56,8 @@ def main():
                 "peaks_at_commute": val["temporal"]["peaks_at_commute"]}}
     paths = export.write_artifacts(config.ARTIFACTS_DIR, hot, ts, kpis, off, meta,
                                    validation=val, coverage=cov, stations=sta,
-                                   station_forecast=station_fc, station_weekly=station_weekly)
+                                   station_forecast=station_fc, station_weekly=station_weekly,
+                                   cluster_meta=cmeta)
     print(f"rows={len(df)} hotspots={len(hot)} critical={int(hot['is_critical'].sum())} "
           f"peak_hour={kpis['peak_hour']} auc={metrics['auc']} fallback={metrics['fallback']} "
           f"gap_corr={div['gap_rank_correlation']} "

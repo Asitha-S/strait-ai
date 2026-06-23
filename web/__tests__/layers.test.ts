@@ -10,7 +10,7 @@ function h(p: Partial<Hotspot>): Hotspot {
     enforcement_count: 5, enforcement_gap: 0, gap_tier: "served", address: "", area: "",
     nearest_junction: null, police_station: "PS", context_tags: [], hour_profile: [],
     day_profile: { weekday: 0, weekend: 0 }, best_window: "", worst_day: "",
-    dominant_pattern: "", vehicle_mix: [], repeat_offenders: [], ...p };
+    dominant_pattern: "", vehicle_mix: [], repeat_offenders: [], hull: null, radius_m: 0, gi_z: 0, is_significant: false, ...p };
 }
 
 describe("buildLayers", () => {

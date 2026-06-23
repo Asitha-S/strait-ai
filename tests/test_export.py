@@ -47,6 +47,15 @@ def test_write_artifacts_writes_station_forecast(tmp_path):
     assert any(p.endswith("station_forecast.json") for p in paths)
 
 
+def test_write_artifacts_emits_cluster_meta(tmp_path):
+    import pandas as pd
+    empty = pd.DataFrame([{"cell_id": "c0001"}])
+    paths = write_artifacts(str(tmp_path), empty, empty, {"a": 1}, empty, {"a": 1},
+                            cluster_meta={"n_clusters": 3, "noise_share": 0.06})
+    names = [p.split("/")[-1] for p in paths]
+    assert "cluster_meta.json" in names
+
+
 def test_write_artifacts_includes_station_weekly(tmp_path):
     from pipeline.export import write_artifacts
     hot = pd.DataFrame([{"cell_id": "c1", "volume": 1}])

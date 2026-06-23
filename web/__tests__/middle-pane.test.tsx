@@ -12,7 +12,7 @@ const data = {
   coverage: { curve: [], total_impact: 0, n_cells: 0, curve_max_k: 0, curve_max_coverage: 0, curve_truncated: false, headline: { k: 0, coverage: 0, target: 0, k_for_target: 0 } },
   meta: {} as AppData["meta"],
   validation: {} as AppData["validation"],
-  timeseries: [], stationForecast: [], stationWeekly: [],
+  timeseries: [], stationForecast: [], stationWeekly: [], clusterMeta: { n_clusters: 0, n_significant: 0, n_noise_violations: 0, noise_share: 0, min_cluster_size: 0, min_samples: 0, total_clustered_violations: 0 },
 } as AppData;
 
 const initial = useStore.getState();

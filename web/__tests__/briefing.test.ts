@@ -11,7 +11,7 @@ function h(p: Partial<Hotspot>): Hotspot {
     address: "Rd", area: "Area", nearest_junction: null, police_station: "Madiwala",
     context_tags: [], hour_profile: [], day_profile: { weekday: 0, weekend: 0 },
     best_window: "09:00–11:00", worst_day: "", dominant_pattern: "", vehicle_mix: [],
-    repeat_offenders: [], ...p,
+    repeat_offenders: [], hull: null, radius_m: 0, gi_z: 0, is_significant: false, ...p,
   };
 }
 
@@ -21,7 +21,7 @@ function appData(hotspots: Hotspot[]): AppData {
     stations: [{ name: "Madiwala", total_impact: 0, n_hotspots: hotspots.length, n_critical: 0, total_violations: 0, peak_hour: 9, top_hotspot_cell_ids: [] }],
     kpis: { total_violations: 0, n_critical_hotspots: 0, peak_hour: 10, date_start: "2023-11-10", date_end: "2024-04-08", vehicle_mix: {} },
     coverage: { curve: [], total_impact: 0, n_cells: 0, curve_max_k: 0, curve_max_coverage: 0, curve_truncated: false, headline: { k: 20, coverage: 0.38, target: 0.5, k_for_target: 40 } },
-    meta: {} as AppData["meta"], validation: {} as AppData["validation"], timeseries: [], offenders: [], stationForecast: [], stationWeekly: [],
+    meta: {} as AppData["meta"], validation: {} as AppData["validation"], timeseries: [], offenders: [], stationForecast: [], stationWeekly: [], clusterMeta: { n_clusters: 0, n_significant: 0, n_noise_violations: 0, noise_share: 0, min_cluster_size: 0, min_samples: 0, total_clustered_violations: 0 },
   } as AppData;
 }
 

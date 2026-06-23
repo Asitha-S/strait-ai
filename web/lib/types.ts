@@ -25,6 +25,11 @@ export interface Hotspot {
   // Hotspot Temperament Atlas — time-shape of the weekly enforcement series.
   temperament?: Temperament; persistence?: number; burstiness?: number;
   trend_slope?: number; active_weeks?: number; prescription?: string;
+  hull: [number, number][] | null; radius_m: number; gi_z: number; is_significant: boolean;
+}
+export interface ClusterMeta {
+  n_clusters: number; n_significant: number; n_noise_violations: number; noise_share: number;
+  min_cluster_size: number; min_samples: number; total_clustered_violations: number;
 }
 export interface Meta {
   generated_at: string; rows: number; n_hotspots: number;
@@ -49,6 +54,7 @@ export interface Coverage {
 export interface CityKpis {
   total_violations: number; n_critical_hotspots: number; peak_hour: number;
   date_start: string; date_end: string; vehicle_mix: Record<string, number>;
+  noise_share?: number; n_significant_hotspots?: number;
 }
 export interface TimeseriesRow { cell_id: string; hour: number; day_type: "weekday" | "weekend"; count: number; impact: number; }
 export interface Offender { vehicle_number: string; violations: number; n_hotspots: number; vehicle_type: string; lat: number; lng: number; }
@@ -60,4 +66,4 @@ export interface StationForecast {
 }
 export interface StationWeeklyPoint { week: string; count: number; impact: number; }
 export interface StationWeekly { name: string; weeks: StationWeeklyPoint[]; }
-export interface AppData { hotspots: Hotspot[]; meta: Meta; validation: Validation; coverage: Coverage; kpis: CityKpis; timeseries: TimeseriesRow[]; offenders: Offender[]; stations: Station[]; stationForecast: StationForecast[]; stationWeekly: StationWeekly[]; }
+export interface AppData { hotspots: Hotspot[]; meta: Meta; validation: Validation; coverage: Coverage; kpis: CityKpis; timeseries: TimeseriesRow[]; offenders: Offender[]; stations: Station[]; stationForecast: StationForecast[]; stationWeekly: StationWeekly[]; clusterMeta: ClusterMeta; }

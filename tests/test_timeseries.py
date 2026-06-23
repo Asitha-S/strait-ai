@@ -31,6 +31,15 @@ def test_city_kpis():
     assert k["peak_hour"] == 9          # hour with most impact
     assert k["vehicle_mix"]["CAR"] == 2
 
+def test_city_kpis_includes_noise_and_significant():
+    df = pd.DataFrame({"incident_impact":[1,2],"hour":[10,11],
+                       "date":pd.to_datetime(["2024-01-01","2024-01-02"]),
+                       "vehicle_type":["CAR","BIKE"]})
+    hot = pd.DataFrame({"is_critical":[True,False],"is_significant":[True,False]})
+    k = city_kpis(df, hot, noise_share=0.06)
+    assert k["noise_share"] == 0.06
+    assert k["n_significant_hotspots"] == 1
+
 def test_city_kpis_empty_df_does_not_crash():
     # An empty input must not raise (idxmax on empty / NaT.date()); return sentinels.
     empty = _df().iloc[0:0]
