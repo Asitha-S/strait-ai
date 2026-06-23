@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from pipeline import config, locate, profile
+from pipeline import config, locate, profile, cluster
 
 
 def assign_cells(df: pd.DataFrame) -> pd.DataFrame:
@@ -15,6 +15,7 @@ def assign_cells(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 def aggregate_hotspots(df: pd.DataFrame) -> pd.DataFrame:
+    df = df[df["cell_id"] != config.NOISE_LABEL].copy()
     heavy = df["sev_vehicle"] >= config.HEAVY_VEHICLE_THRESHOLD
     peak = df["peak_factor"] >= config.PEAK_FACTOR["peak"]
     # repeat offender is PER CELL: a vehicle ticketed >= MIN times in this cell,
@@ -47,4 +48,8 @@ def aggregate_hotspots(df: pd.DataFrame) -> pd.DataFrame:
     out = out.drop(columns=["_peak", "_junc", "_heavy", "_repeat"])
     out = out.merge(locate.cell_locations(df), on="cell_id", how="left")
     out = out.merge(profile.cell_profiles(df), on="cell_id", how="left")
+    geo = cluster.cluster_geometry(df)[
+        ["cell_id", "lat", "lng", "hull", "radius_m", "gi_z", "is_significant"]
+    ]
+    out = out.drop(columns=["lat", "lng"]).merge(geo, on="cell_id", how="left")
     return out
