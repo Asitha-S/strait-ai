@@ -214,12 +214,16 @@ def cluster_geometry(df: pd.DataFrame) -> pd.DataFrame:
     work = df.assign(_x=x, _y=y)
     non_noise = work[work["cell_id"] != config.NOISE_LABEL]
 
-    # Gi* needs cluster weights = member counts; recompute over integer labels.
-    label_of = {cid: i for i, cid in enumerate(sorted(non_noise["cell_id"].unique()))}
-    int_labels = non_noise["cell_id"].map(label_of).to_numpy()
-    weights = np.ones(len(int_labels))                  # each row weight 1 (counts)
-    gi = gi_star(int_labels, weights)                   # {int_label: (z, sig)}
-    inv_label = {i: cid for cid, i in label_of.items()}
+    # Gi* treats each CLUSTER as one observation, weighted by its member count,
+    # standardized against the distribution of all cluster counts. A cluster far
+    # above the mean cluster size is a significant hotspot. (Unit per-member weights
+    # make Gi*'s numerator (sum_w - xbar*wi) always 0, since sum_w = wi for weight=1 --
+    # that's why the old call produced z=0 for every cluster.)
+    counts = non_noise.groupby("cell_id").size()
+    label_of = {cid: i for i, cid in enumerate(counts.index)}
+    int_labels = np.arange(len(counts))
+    counts_array = counts.to_numpy(dtype=float)
+    gi = gi_star(int_labels, counts_array)              # {int_label: (z, sig)}, one obs per cluster
 
     rows = []
     for cid, grp in non_noise.groupby("cell_id"):

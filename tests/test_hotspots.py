@@ -157,6 +157,7 @@ def test_aggregate_excludes_noise_and_carries_cluster_fields(monkeypatch):
     df = _clustered_df(monkeypatch)
     hot = aggregate_hotspots(df)
     assert config.NOISE_LABEL not in set(hot["cell_id"])           # noise dropped
-    for col in ("hull", "radius_m", "gi_z", "is_significant"):
+    for col in ("hull", "radius_m", "gi_z", "is_significant", "n_points"):
         assert col in hot.columns                                  # cluster geometry merged
     assert (hot["radius_m"] > 0).all()
+    assert (hot["n_points"] > 0).all()                              # n_points carried through merge

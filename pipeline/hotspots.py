@@ -49,7 +49,7 @@ def aggregate_hotspots(df: pd.DataFrame) -> pd.DataFrame:
     out = out.merge(locate.cell_locations(df), on="cell_id", how="left")
     out = out.merge(profile.cell_profiles(df), on="cell_id", how="left")
     geo = cluster.cluster_geometry(df)[
-        ["cell_id", "lat", "lng", "hull", "radius_m", "gi_z", "is_significant"]
+        ["cell_id", "lat", "lng", "hull", "radius_m", "n_points", "gi_z", "is_significant"]
     ]
     out = out.drop(columns=["lat", "lng"]).merge(geo, on="cell_id", how="left")
     return out

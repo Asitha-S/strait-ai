@@ -168,6 +168,26 @@ def test_assign_clusters_labels_and_centroids(monkeypatch):
         assert grp["cell_lat"].iloc[0] >= grp["latitude"].min() - 1e-6
 
 
+def test_cluster_geometry_gi_z_reflects_cluster_size(monkeypatch):
+    # Big blob (~80 pts) vs small blob (~20 pts), well-separated, both real clusters.
+    # Gi* must now weight each cluster by its member count (not unit-per-row weights,
+    # which mathematically always yield z=0). The bigger cluster should score higher.
+    monkeypatch.setattr(config, "CLUSTER_MIN_SIZE", 10)
+    monkeypatch.setattr(config, "CLUSTER_MIN_SAMPLES", 3)
+    rng = np.random.RandomState(0)
+    big = rng.normal([12.9771, 77.5946], 0.0003, size=(80, 2))
+    small = rng.normal([12.9300, 77.6100], 0.0003, size=(20, 2))
+    pts = np.vstack([big, small])
+    df = pd.DataFrame({"latitude": pts[:, 0], "longitude": pts[:, 1]})
+    df = cluster.assign_clusters(df)
+    geo = cluster.cluster_geometry(df)
+    assert len(geo) == 2
+    assert (geo["gi_z"].abs() > 1e-9).any()              # not all-zero anymore
+    big_row = geo.loc[geo["n_points"].idxmax()]
+    small_row = geo.loc[geo["n_points"].idxmin()]
+    assert big_row["gi_z"] > small_row["gi_z"]            # bigger cluster -> higher Gi* z
+
+
 def test_cluster_geometry_and_meta(monkeypatch):
     monkeypatch.setattr(config, "CLUSTER_MIN_SIZE", 15)
     monkeypatch.setattr(config, "CLUSTER_MIN_SAMPLES", 3)
