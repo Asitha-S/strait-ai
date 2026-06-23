@@ -13,14 +13,18 @@ describe("Sidebar (nav only)", () => {
     render(<Sidebar data={data} />);
     expect(screen.getByRole("button", { name: /overview/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /hotspots/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /build patrol plan/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /patrol/i })).toBeTruthy();
   });
 
-  it("does NOT render the relocated controls", () => {
+  it("does NOT render the layer or priority controls", () => {
     render(<Sidebar data={data} />);
-    expect(screen.queryByLabelText(/my station/i)).toBeNull();
     expect(screen.queryByLabelText(/critical only/i)).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: /map layers/i })).toBeNull();
+  });
+
+  it("renders the relocated station filter", () => {
+    render(<Sidebar data={data} />);
+    expect(screen.getByLabelText(/my station/i)).toBeTruthy();
   });
 
   it("nav switches the view and marks the active item", () => {

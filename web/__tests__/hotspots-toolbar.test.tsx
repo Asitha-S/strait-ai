@@ -14,7 +14,6 @@ beforeEach(() => useStore.setState(initial, true));
 describe("HotspotsToolbar", () => {
   it("renders the relocated controls", () => {
     render(<HotspotsToolbar data={data} />);
-    expect(screen.getByLabelText(/my station/i)).toBeTruthy();
     expect(screen.getByLabelText(/sort/i)).toBeTruthy();
     expect(screen.getByLabelText(/critical only/i)).toBeTruthy();
     expect(screen.getByLabelText(/repeat offenders only/i)).toBeTruthy();
@@ -29,8 +28,8 @@ describe("HotspotsToolbar", () => {
     expect(useStore.getState().activeLayer).toBe("forecast");
   });
 
-  it("hides itself in plan mode", () => {
-    useStore.getState().enterPlan();
+  it("hides itself in patrol mode", () => {
+    useStore.getState().setView("patrol");
     const { container } = render(<HotspotsToolbar data={data} />);
     expect(container.firstChild).toBeNull();
   });

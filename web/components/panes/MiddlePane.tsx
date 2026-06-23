@@ -5,7 +5,6 @@ import type { AppData } from "@/lib/types";
 import WorklistTab from "./WorklistTab";
 import StationsTab from "./StationsTab";
 import OffendersTab from "./OffendersTab";
-import PatrolPlan from "@/components/patrol/PatrolPlan";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "hotspots", label: "Hotspots" },
@@ -27,12 +26,7 @@ export interface MiddlePaneProps {
 export default function MiddlePane({ data }: MiddlePaneProps) {
   const activeTab = useStore((s) => s.activeTab);
   const setTab = useStore((s) => s.setTab);
-  const planMode = useStore((s) => s.planMode);
 
-  // Roving-tabindex keyboard nav for the tablist (ARIA-APG, automatic
-  // activation): Left/Right (and Home/End) move selection to the adjacent tab
-  // and focus it, so a keyboard-only operator can drive the views without a
-  // mouse. The tab strip is one tab stop; Tab then moves into the panel.
   function onTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
     const current = TABS.findIndex((t) => t.value === activeTab);
     let next = current;
@@ -46,17 +40,6 @@ export default function MiddlePane({ data }: MiddlePaneProps) {
     const target = TABS[next];
     setTab(target.value);
     document.getElementById(`tab-${target.value}`)?.focus();
-  }
-
-  if (planMode) {
-    return (
-      <section
-        aria-label="Patrol plan"
-        className="flex w-[360px] shrink-0 flex-col overflow-hidden border-r border-slate-4 bg-slate-1"
-      >
-        <PatrolPlan hotspots={data.hotspots} coverage={data.coverage} />
-      </section>
-    );
   }
 
   return (

@@ -24,7 +24,7 @@ const coverage = {
 } as Coverage;
 
 const initial = useStore.getState();
-beforeEach(() => useStore.setState({ ...initial, planMode: true, planK: 2 }, true));
+beforeEach(() => useStore.setState({ ...initial, view: "patrol", planK: 2 }, true));
 
 describe("Export roster controls", () => {
   it("renders Export PDF and WhatsApp actions in the patrol-plan header", () => {

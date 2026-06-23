@@ -6,9 +6,11 @@ import {
   whatsappHref,
   type RosterStation,
 } from "@/lib/roster";
+import { groupByStation } from "@/lib/patrol";
+import type { Hotspot } from "@/lib/types";
 
 export interface ExportRosterProps {
-  groups: RosterStation[];
+  cells: Hotspot[];
   planK: number;
   stationFilter: string | null;
   /** Pre-formatted citywide coverage % from PatrolPlan (curve-derived). */
@@ -27,11 +29,12 @@ function nowStamp(): string {
  * only handles the click → window side effects.
  */
 export default function ExportRoster({
-  groups,
+  cells,
   planK,
   stationFilter,
   coveragePct,
 }: ExportRosterProps) {
+  const groups: RosterStation[] = groupByStation(cells);
   const disabled = groups.length === 0;
   const meta = () => ({ planK, stationFilter, coveragePct, generatedAt: nowStamp() });
 

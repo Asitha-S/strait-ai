@@ -19,12 +19,13 @@ const coverage = { curve: [{ k: 1, coverage: 0.2 }, { k: 2, coverage: 0.35 }], t
   headline: { k: 2, coverage: 0.35, target: 0.5, k_for_target: 3 } } as Coverage;
 
 const initial = useStore.getState();
-beforeEach(() => useStore.setState({ ...initial, planMode: true, planK: 2 }, true));
+beforeEach(() => useStore.setState({ ...initial, view: "patrol", planK: 2 }, true));
 
 describe("PatrolPlan", () => {
-  it("groups chosen cells by station with time windows and an honest coverage headline", () => {
+  it("renders team-grouped routes with time windows and an honest coverage headline", () => {
     render(<PatrolPlan hotspots={[h({ cell_id: "a", priority: 9 }), h({ cell_id: "b", priority: 1, police_station: "Shivajinagar" })]} coverage={coverage} />);
-    expect(screen.getByText(/Madiwala/)).toBeTruthy();
+    expect(screen.getByText(/Team 1/)).toBeTruthy();
+    expect(screen.getAllByText(/2 stops/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/09:00–11:00/)).toBeTruthy();
     // coverage from coverageAtK(curve, 2) = 0.35 -> 35%
     expect(screen.getByText(/35%/)).toBeTruthy();

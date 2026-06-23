@@ -11,9 +11,10 @@ describe("store", () => {
     expect(s.stationFilter).toBeNull();
     expect(s.sort).toBe("impact");
     expect(s.activeLayer).toBe("impact");
-    expect(s.planMode).toBe(false);
     expect(s.planK).toBe(20);
     expect(s.selectedCellId).toBeNull();
+    expect(s.teamRoutes).toEqual([]);
+    expect(s.baselineMode).toBe(false);
   });
 
   it("setStation also switches the active tab back to hotspots", () => {
@@ -23,9 +24,7 @@ describe("store", () => {
     expect(useStore.getState().activeTab).toBe("hotspots");
   });
 
-  it("enterPlan sets planMode true and selectCell clears on null", () => {
-    useStore.getState().enterPlan();
-    expect(useStore.getState().planMode).toBe(true);
+  it("selectCell clears on null", () => {
     useStore.getState().selectCell("a");
     expect(useStore.getState().selectedCellId).toBe("a");
     useStore.getState().selectCell(null);
@@ -36,5 +35,25 @@ describe("store", () => {
     expect(useStore.getState().view).toBe("hotspots");
     useStore.getState().setView("overview");
     expect(useStore.getState().view).toBe("overview");
+  });
+
+  it("supports patrol view", () => {
+    useStore.getState().setView("patrol");
+    expect(useStore.getState().view).toBe("patrol");
+  });
+
+  it("setTeamRoutes stores team routes", () => {
+    const route: import("../lib/patrol").TeamRoute = {
+      team: 0, color: [61, 183, 232, 220], stops: [], coords: [],
+    };
+    useStore.getState().setTeamRoutes([route]);
+    expect(useStore.getState().teamRoutes).toEqual([route]);
+  });
+
+  it("setBaselineMode toggles baseline mode", () => {
+    useStore.getState().setBaselineMode(true);
+    expect(useStore.getState().baselineMode).toBe(true);
+    useStore.getState().setBaselineMode(false);
+    expect(useStore.getState().baselineMode).toBe(false);
   });
 });

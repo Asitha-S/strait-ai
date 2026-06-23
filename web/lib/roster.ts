@@ -1,11 +1,7 @@
 import type { Hotspot } from "./types";
 import { placeLine } from "./format";
-
-/** A station block of the patrol plan — same shape PatrolPlan groups into. */
-export interface RosterStation {
-  station: string;
-  cells: Hotspot[];
-}
+import { type RosterStation } from "./patrol";
+export type { RosterStation };
 
 export interface RosterMeta {
   planK: number;

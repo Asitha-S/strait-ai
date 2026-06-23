@@ -7,6 +7,7 @@ import Sidebar from "@/components/shell/Sidebar";
 import OverviewPage from "@/components/pages/OverviewPage";
 import HotspotsPage from "@/components/pages/HotspotsPage";
 import ForecastPage from "@/components/pages/ForecastPage";
+import PatrolPage from "@/components/pages/PatrolPage";
 
 export interface AppShellProps {
   data: AppData;
@@ -28,6 +29,8 @@ export default function AppShell({ data }: AppShellProps) {
           <OverviewPage data={data} />
         ) : view === "forecast" ? (
           <ForecastPage data={data} />
+        ) : view === "patrol" ? (
+          <PatrolPage data={data} />
         ) : (
           <HotspotsPage data={data} />
         )}

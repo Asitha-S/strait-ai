@@ -22,9 +22,7 @@ const FIELD =
 
 export interface HotspotsToolbarProps { data: AppData; }
 
-export default function HotspotsToolbar({ data }: HotspotsToolbarProps) {
-  const stationFilter = useStore((s) => s.stationFilter);
-  const setStation = useStore((s) => s.setStation);
+export default function HotspotsToolbar({ data: _data }: HotspotsToolbarProps) {
   const sort = useStore((s) => s.sort);
   const setSort = useStore((s) => s.setSort);
   const criticalOnly = useStore((s) => s.criticalOnly);
@@ -33,23 +31,13 @@ export default function HotspotsToolbar({ data }: HotspotsToolbarProps) {
   const setRepeatOnly = useStore((s) => s.setRepeatOnly);
   const activeLayer = useStore((s) => s.activeLayer);
   const setLayer = useStore((s) => s.setLayer);
-  const planMode = useStore((s) => s.planMode);
+  const view = useStore((s) => s.view);
 
-  if (planMode) return null;
-
-  const stations = [...data.stations].sort((a, b) => a.name.localeCompare(b.name));
+  if (view === "patrol") return null;
 
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-4 bg-slate-1 px-4 py-2.5">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-xs text-text-secondary">
-          <span id="tb-station">My station</span>
-          <select aria-labelledby="tb-station" className={FIELD} value={stationFilter ?? ""}
-            onChange={(e) => setStation(e.target.value === "" ? null : e.target.value)}>
-            <option value="">All Bengaluru</option>
-            {stations.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
-          </select>
-        </label>
 
         <label className="flex items-center gap-2 text-xs text-text-secondary">
           <span id="tb-sort">Sort</span>

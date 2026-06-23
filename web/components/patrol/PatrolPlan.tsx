@@ -1,9 +1,16 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useEffect } from "react";
 import { useStore } from "@/lib/store";
 import { visibleHotspots } from "@/lib/select";
-import { topKCells, coverageAtK } from "@/lib/patrol";
+import {
+  topKCells,
+  coverageAtK,
+  teamRoutes,
+  deriveTeamCount,
+  naiveCells,
+  routeCells,
+} from "@/lib/patrol";
 import { placeLine } from "@/lib/format";
 import type { Hotspot, Coverage } from "@/lib/types";
 import ExportRoster from "./ExportRoster";
@@ -16,23 +23,6 @@ export interface PatrolPlanProps {
 /** 0.35 -> "35"; keep one decimal under 10% so small reaches don't round to a flat 0. */
 function formatPct(coverage: number): string {
   return (coverage * 100).toFixed(coverage < 0.1 ? 1 : 0);
-}
-
-/** Group a stop-list into station blocks, each ranked by impact, blocks ranked
- *  by the impact of their strongest stop — the order an officer would drive. */
-function groupByStation(cells: Hotspot[]): { station: string; cells: Hotspot[] }[] {
-  const byStation = new Map<string, Hotspot[]>();
-  for (const cell of cells) {
-    const group = byStation.get(cell.police_station);
-    if (group) group.push(cell);
-    else byStation.set(cell.police_station, [cell]);
-  }
-  return [...byStation.entries()]
-    .map(([station, group]) => ({
-      station,
-      cells: group.slice().sort((a, b) => b.cis_100 - a.cis_100),
-    }))
-    .sort((a, b) => b.cells[0].cis_100 - a.cells[0].cis_100);
 }
 
 /**
@@ -94,9 +84,7 @@ function StopRow({ cell, stop }: { cell: Hotspot; stop: number }) {
   );
 }
 
-/** Empty state that teaches, mirroring WorklistTab's voice. */
 function EmptyState() {
-  const exitPlan = useStore((s) => s.exitPlan);
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
       <p className="text-sm font-medium text-text-primary">Nothing to patrol in this scope</p>
@@ -104,13 +92,6 @@ function EmptyState() {
         No hotspots match the current filters — widen the station or clear the
         Critical / Repeat filters to build a plan.
       </p>
-      <button
-        type="button"
-        onClick={exitPlan}
-        className="rounded-md border border-slate-4 bg-slate-2 px-3 py-1.5 text-xs font-medium text-text-primary transition-colors duration-100 ease-in-out hover:border-slate-5 hover:bg-slate-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary"
-      >
-        Back to worklist
-      </button>
     </div>
   );
 }
@@ -134,12 +115,13 @@ export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
   const repeatOnly = useStore((s) => s.repeatOnly);
   const planK = useStore((s) => s.planK);
   const setPlanK = useStore((s) => s.setPlanK);
-  const exitPlan = useStore((s) => s.exitPlan);
 
   // Honour the live sidebar scope, then pick the top-K cells by priority.
   const scoped = visibleHotspots(hotspots, { stationFilter, criticalOnly, repeatOnly });
   const chosen = topKCells(scoped, planK);
-  const groups = groupByStation(chosen);
+  const baselineMode = useStore((s) => s.baselineMode);
+  const setBaselineMode = useStore((s) => s.setBaselineMode);
+  const setTeamRoutes = useStore((s) => s.setTeamRoutes);
 
   // The slider can never out-run the data: cap K at whatever the precomputed
   // curve supports (its max_k) or the number of scoped hotspots, whichever is
@@ -155,14 +137,26 @@ export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
   // stop carries its own window on hover (StopRow `title`).
   const lead = chosen[0];
 
+  // Compute routes: baseline uses volume-sorted naive, AI uses priority-sorted chosen
+  const nTeams = deriveTeamCount(planK);
+  const routes = baselineMode
+    ? teamRoutes(routeCells(naiveCells(scoped, planK)), Math.min(deriveTeamCount(naiveCells(scoped, planK).length), 4))
+    : teamRoutes(chosen, nTeams);
+
+  useEffect(() => { setTeamRoutes(routes); }, [routes, setTeamRoutes]);
+  useEffect(() => { return () => setTeamRoutes([]); }, [setTeamRoutes]);
+
+  const totalStops = routes.reduce((s, r) => s + r.stops.length, 0);
+  const allCells = routes.flatMap((r) => r.stops);
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Headline + control — the honest ROI line and the K dial that drives it. */}
       <header className="flex shrink-0 flex-col gap-3 border-b border-slate-4 px-4 py-3.5">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="text-sm font-semibold text-text-primary">Patrol plan</h2>
-            <p className="text-xs text-text-secondary">
+            <h2 className="truncate text-sm font-semibold text-text-primary">Patrol plan</h2>
+            <p className="truncate text-xs text-text-secondary">
               {stationFilter ? (
                 <>
                   Scoped to <span className="text-text-primary">{stationFilter}</span>
@@ -174,18 +168,11 @@ export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <ExportRoster
-              groups={groups}
+              cells={allCells}
               planK={planK}
               stationFilter={stationFilter}
               coveragePct={pct}
             />
-            <button
-              type="button"
-              onClick={exitPlan}
-              className="-mr-1 shrink-0 rounded-md px-2 py-1 text-xs font-medium text-text-secondary transition-colors duration-100 ease-in-out hover:bg-slate-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary"
-            >
-              Back to worklist
-            </button>
           </div>
         </div>
 
@@ -251,25 +238,52 @@ export default function PatrolPlan({ hotspots, coverage }: PatrolPlanProps) {
             <span>{sliderMax}</span>
           </div>
         </div>
+
+        {/* Baseline / AI priority toggle */}
+        <div className="flex items-center justify-between gap-2 border-t border-slate-4 px-4 py-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBaselineMode(!baselineMode)}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-100 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-primary ${
+                baselineMode
+                  ? "bg-slate-3 text-text-secondary"
+                  : "bg-accent-primary/15 text-accent-primary"
+              }`}
+            >
+              {baselineMode ? "Naive (by volume)" : "AI priority"}
+            </button>
+            <span className="text-[11px] text-text-secondary">
+              {baselineMode
+                ? `${totalStops} stops by raw count`
+                : `${totalStops} stops by CIS priority`}
+            </span>
+          </div>
+        </div>
       </header>
 
-      {/* The carried plan: station blocks, each a driveable run of stops. */}
-      {groups.length === 0 ? (
+      {/* The carried plan: team-grouped routes. */}
+      {routes.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="flex flex-1 flex-col overflow-y-auto" aria-label="Patrol stops by station">
-          {groups.map((group) => (
-            <section key={group.station} aria-label={`Stops in ${group.station}`}>
-              <div className="sticky top-0 z-10 flex items-baseline justify-between gap-2 border-b border-slate-4 bg-slate-1 px-4 py-2">
+        <div className="flex flex-1 flex-col overflow-y-auto" aria-label="Patrol route by teams">
+          {routes.map((r) => (
+            <section key={r.team} aria-label={`Team ${r.team + 1}`}>
+              <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-slate-4 bg-slate-1 px-4 py-2">
+                <span
+                  className="inline-block h-3 w-3 shrink-0 rounded-full"
+                  style={{ backgroundColor: `rgba(${r.color[0]}, ${r.color[1]}, ${r.color[2]}, 0.8)` }}
+                  aria-hidden
+                />
                 <h3 className="truncate text-xs font-semibold text-text-primary">
-                  {group.station}
+                  Team {r.team + 1}
                 </h3>
-                <span className="shrink-0 font-mono text-[11px] text-text-secondary tabular-nums">
-                  {group.cells.length} {group.cells.length === 1 ? "stop" : "stops"}
+                <span className="ml-auto font-mono text-[11px] text-text-secondary tabular-nums">
+                  {r.stops.length} {r.stops.length === 1 ? "stop" : "stops"}
                 </span>
               </div>
               <ul className="flex flex-col">
-                {group.cells.map((cell, i) => (
+                {r.stops.map((cell, i) => (
                   <li key={cell.cell_id}>
                     <StopRow cell={cell} stop={i + 1} />
                   </li>

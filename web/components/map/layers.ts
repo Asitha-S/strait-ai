@@ -1,8 +1,8 @@
-import { ScatterplotLayer } from "@deck.gl/layers";
+import { PathLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { Layer as DeckLayer } from "@deck.gl/core";
 import type { Layer } from "../../lib/store";
 import type { Hotspot } from "../../lib/types";
-import { topKCells } from "../../lib/patrol";
+import { topKCells, type TeamRoute } from "../../lib/patrol";
 import { sequentialRamp, ACCENT, hexToRgba, type RGBA } from "../../lib/design/tokens";
 import { TEMPERAMENT, temperamentOf } from "../../lib/temperament";
 
@@ -81,15 +81,43 @@ function buildPlanHighlightLayer(hotspots: Hotspot[], k: number): DeckLayer {
   });
 }
 
+function buildTeamArcLayer(coords: [number, number][], color: RGBA, teamIdx: number): DeckLayer | null {
+  if (coords.length < 2) return null;
+  return new PathLayer<{ path: [number, number][] }>({
+    id: `team-arc-${teamIdx}`,
+    data: [{ path: coords }],
+    getPath: (d) => d.path,
+    getColor: () => color,
+    getWidth: 4,
+    widthMinPixels: 2,
+    widthMaxPixels: 8,
+    capRounded: true,
+    jointRounded: true,
+    billboard: false,
+    pickable: false,
+  });
+}
+
+function buildTeamArcLayers(routes: TeamRoute[]): DeckLayer[] {
+  return routes
+    .map((r, i) => buildTeamArcLayer(r.coords, r.color, i))
+    .filter((l): l is DeckLayer => l !== null);
+}
+
 export function buildLayers(
   hotspots: Hotspot[],
   activeLayer: Layer,
-  plan?: { active: boolean; k: number },
+  planActive: boolean,
+  planK: number,
+  teamRoutes?: TeamRoute[],
 ): DeckLayer[] {
   if (hotspots.length === 0) return [];
   const layers: DeckLayer[] = [buildBaseLayer(activeLayer, hotspots)];
-  if (plan?.active && plan.k > 0) {
-    layers.push(buildPlanHighlightLayer(hotspots, plan.k));
+  if (planActive && planK > 0) {
+    layers.push(buildPlanHighlightLayer(hotspots, planK));
+    if (teamRoutes && teamRoutes.length > 0) {
+      layers.push(...buildTeamArcLayers(teamRoutes));
+    }
   }
   return layers;
 }
