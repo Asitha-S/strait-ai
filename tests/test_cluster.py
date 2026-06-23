@@ -116,3 +116,27 @@ def test_hull_falls_back_to_convex_when_alpha_drops_all(monkeypatch):
     pts = rng.normal(0, 30, size=(30, 2))
     hull = cluster.cluster_hull(pts[:, 0], pts[:, 1], 12.97, 77.59)
     assert hull is not None and len(hull) >= 3           # convex fallback still yields a polygon
+
+
+def test_hull_disconnected_boundary_falls_back_to_convex(monkeypatch):
+    # Two well-separated dense blobs: with a small alpha, kept triangles form
+    # two disjoint islands (no triangle bridges the gap). _boundary_ring must
+    # detect that its traced cycle doesn't cover all boundary edges and return
+    # None so cluster_hull falls back to the convex hull -- a single polygon
+    # that ENCLOSES BOTH blobs, rather than silently returning a hull for only
+    # one of them and dropping the other's points.
+    monkeypatch.setattr(config, "HULL_ALPHA_M", 20.0)
+    rng = np.random.RandomState(2)
+    blob_a = rng.normal([0.0, 0.0], 3.0, size=(15, 2))
+    blob_b = rng.normal([2000.0, 2000.0], 3.0, size=(15, 2))
+    pts = np.vstack([blob_a, blob_b])
+    hull = cluster.cluster_hull(pts[:, 0], pts[:, 1], 12.97, 77.59)
+    assert hull is not None
+    lng = np.array([p[0] for p in hull]); lat = np.array([p[1] for p in hull])
+    mx = (lng - 77.59) * 111320.0 * np.cos(np.radians(12.97))
+    my = (lat - 12.97) * 110540.0
+    # bounding box of the returned hull must span BOTH blobs, proving neither
+    # was silently dropped (a single-component partial ring would only cover
+    # the ~3m-wide footprint of one blob, not the ~2000m gap between them).
+    assert mx.max() - mx.min() > 1000.0
+    assert my.max() - my.min() > 1000.0

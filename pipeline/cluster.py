@@ -121,6 +121,14 @@ def _boundary_ring(coords, simplices):
         prev, cur = cur, nxt
         if len(ring) > len(coords):
             return None
+    # the walk closed a cycle, but if the kept-triangle set has multiple
+    # disconnected components, that cycle may cover only one of them while
+    # silently dropping the rest. A genuine single-component boundary has
+    # exactly as many ring vertices as boundary edges; anything fewer means
+    # other boundary edges were never visited -> reject rather than return
+    # a partial ring.
+    if len(ring) != len(boundary):
+        return None
     return ring
 
 
