@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+
 from pipeline import cluster, config
 
 
@@ -24,7 +25,8 @@ def test_projection_round_trips():
 
 def test_projection_is_metric():
     # ~0.001 deg lat ≈ 110.5 m
-    lat = np.array([12.9000, 12.9010]); lng = np.array([77.6000, 77.6000])
+    lat = np.array([12.9000, 12.9010])
+    lng = np.array([77.6000, 77.6000])
     x, y, _, _ = cluster.project_to_meters(lat, lng)
     assert 109.0 < abs(y[1] - y[0]) < 112.0
 
@@ -43,7 +45,8 @@ def test_snap_unique_collapses_and_weights():
 
 
 def test_snap_unique_is_deterministic():
-    x = np.array([20.0, 0.0, 10.0]); y = np.array([0.0, 0.0, 0.0])
+    x = np.array([20.0, 0.0, 10.0])
+    y = np.array([0.0, 0.0, 0.0])
     ux1, uy1, w1, _ = cluster.snap_unique(x, y, 10.0)
     ux2, uy2, w2, _ = cluster.snap_unique(x[::-1].copy(), y[::-1].copy(), 10.0)
     assert np.array_equal(ux1, ux2) and np.array_equal(w1, w2)  # order-independent
@@ -97,7 +100,8 @@ def test_hull_concave_tighter_than_convex_on_L_shape():
     conv_area = ConvexHull(np.column_stack([xs, ys])).volume  # 2D "volume" = area
     # reproject hull back to meters to measure its area
     import numpy as _np
-    lng = _np.array([p[0] for p in hull]); lat = _np.array([p[1] for p in hull])
+    lng = _np.array([p[0] for p in hull])
+    lat = _np.array([p[1] for p in hull])
     mx = (lng - 77.59) * 111320.0 * _np.cos(_np.radians(12.97))
     my = (lat - 12.97) * 110540.0
     area = 0.5 * abs(_np.dot(mx, _np.roll(my, 1)) - _np.dot(my, _np.roll(mx, 1)))
@@ -107,7 +111,8 @@ def test_hull_concave_tighter_than_convex_on_L_shape():
 def test_hull_degenerate_returns_none():
     assert cluster.cluster_hull(np.array([0.0, 1.0]), np.array([0.0, 1.0]), 12.97, 77.59) is None  # 2 pts
     # collinear points -> None
-    xs = np.linspace(0, 50, 10); ys = np.zeros(10)
+    xs = np.linspace(0, 50, 10)
+    ys = np.zeros(10)
     assert cluster.cluster_hull(xs, ys, 12.97, 77.59) is None
 
 
@@ -133,7 +138,8 @@ def test_hull_disconnected_boundary_falls_back_to_convex(monkeypatch):
     pts = np.vstack([blob_a, blob_b])
     hull = cluster.cluster_hull(pts[:, 0], pts[:, 1], 12.97, 77.59)
     assert hull is not None
-    lng = np.array([p[0] for p in hull]); lat = np.array([p[1] for p in hull])
+    lng = np.array([p[0] for p in hull])
+    lat = np.array([p[1] for p in hull])
     mx = (lng - 77.59) * 111320.0 * np.cos(np.radians(12.97))
     my = (lat - 12.97) * 110540.0
     # bounding box of the returned hull must span BOTH blobs, proving neither

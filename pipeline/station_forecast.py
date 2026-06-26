@@ -133,7 +133,9 @@ def _evaluate(panel: pd.DataFrame, target: str, pi: float | None = None) -> dict
         base_log = np.log1p(base[tem])
         blended_log = blend * pred_log + (1 - blend) * base_log
         yt = p.loc[tem, f"next_{target}"].to_numpy()
-        yh.append(np.expm1(blended_log)); bh.append(base[tem]); ph.append(persist[tem])
+        yh.append(np.expm1(blended_log))
+        bh.append(base[tem])
+        ph.append(persist[tem])
         yt_all.append(yt)
         resid.append(np.log1p(yt) - blended_log)
     if used == 0:
@@ -142,8 +144,10 @@ def _evaluate(panel: pd.DataFrame, target: str, pi: float | None = None) -> dict
                 "persist_r2": float("nan"), "persist_mae": float("nan"),
                 "beats_base": False, "n_splits_used": 0, "residuals": np.array([]),
                 "coverage": float("nan")}
-    yt = np.concatenate(yt_all); yp = np.concatenate(yh)
-    bp = np.concatenate(bh); pp = np.concatenate(ph)
+    yt = np.concatenate(yt_all)
+    yp = np.concatenate(yh)
+    bp = np.concatenate(bh)
+    pp = np.concatenate(ph)
     resid_all = np.concatenate(resid)
     ylog, plog, blog = np.log1p(yt), np.log1p(pp), np.log1p(bp)
     # Honest out-of-fold coverage: interval built around the out-of-fold
@@ -237,7 +241,8 @@ def train_forecast(df: pd.DataFrame, model_out: str | None = None):
     cov_i = m_impact["coverage"]
 
     latest = _latest_rows(panel)
-    ec = pred_count(latest); ei = pred_impact(latest)
+    ec = pred_count(latest)
+    ei = pred_impact(latest)
     lo_c, hi_c = _interval(ec, m_count["residuals"], pi)
     lo_i, hi_i = _interval(ei, m_impact["residuals"], pi)
     wk_per = panel.groupby("police_station").size()

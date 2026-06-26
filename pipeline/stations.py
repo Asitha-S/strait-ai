@@ -29,6 +29,6 @@ def build_stations(hot: pd.DataFrame) -> list:
     rows.sort(key=lambda s: s["total_impact"], reverse=True)
     impacts = pd.Series([s["total_impact"] for s in rows])
     pct = impacts.rank(pct=True) * 100.0
-    for r, v in zip(rows, pct):
+    for r, v in zip(rows, pct, strict=False):
         r["cis_100"] = round(float(v), 1)
     return rows

@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from pipeline import config, locate, profile, cluster
+from pipeline import cluster, config, locate, profile
 
 
 def assign_cells(df: pd.DataFrame) -> pd.DataFrame:

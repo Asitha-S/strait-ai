@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from scipy.spatial import Delaunay, ConvexHull, QhullError
+from scipy.spatial import ConvexHull, Delaunay, QhullError
 from scipy.stats import norm
 from sklearn.cluster import HDBSCAN
 
@@ -190,18 +190,18 @@ def assign_clusters(df: pd.DataFrame) -> pd.DataFrame:
     ux, uy, _weight, inverse = snap_unique(x, y, config.CLUSTER_SNAP_M)
     ulabels = cluster_unique(ux, uy)
     row_labels = ulabels[inverse]                       # propagate unique-point labels to raw rows
-    df["cell_id"] = [_label_to_cell_id(int(l)) for l in row_labels]
+    df["cell_id"] = [_label_to_cell_id(int(lbl)) for lbl in row_labels]
 
     # weighted centroid per non-noise cluster, in lat/lng
     df["_x"], df["_y"] = x, y
     cent = (df[df["cell_id"] != config.NOISE_LABEL]
             .groupby("cell_id")[["_x", "_y"]].mean())
     clat, clng = unproject_from_meters(cent["_x"].to_numpy(), cent["_y"].to_numpy(), lat0, lng0)
-    cent_lat = dict(zip(cent.index, clat))
-    cent_lng = dict(zip(cent.index, clng))
+    cent_lat = dict(zip(cent.index, clat, strict=False))
+    cent_lng = dict(zip(cent.index, clng, strict=False))
     # noise rows: use their own coordinate (placeholder; dropped before aggregation)
-    df["cell_lat"] = [cent_lat.get(cid, la) for cid, la in zip(df["cell_id"], lat)]
-    df["cell_lng"] = [cent_lng.get(cid, lo) for cid, lo in zip(df["cell_id"], lng)]
+    df["cell_lat"] = [cent_lat.get(cid, la) for cid, la in zip(df["cell_id"], lat, strict=False)]
+    df["cell_lng"] = [cent_lng.get(cid, lo) for cid, lo in zip(df["cell_id"], lng, strict=False)]
     df = df.drop(columns=["_x", "_y"])
     return df
 
@@ -227,7 +227,8 @@ def cluster_geometry(df: pd.DataFrame) -> pd.DataFrame:
 
     rows = []
     for cid, grp in non_noise.groupby("cell_id"):
-        mx = grp["_x"].to_numpy(); my = grp["_y"].to_numpy()
+        mx = grp["_x"].to_numpy()
+        my = grp["_y"].to_numpy()
         cx, cy = mx.mean(), my.mean()
         clat, clng = unproject_from_meters(np.array([cx]), np.array([cy]), lat0, lng0)
         dists = np.sqrt((mx - cx) ** 2 + (my - cy) ** 2)
